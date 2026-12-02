@@ -532,8 +532,7 @@ scripts/
 ## 致谢
 
 - [yzddmr6](https://github.com/yzddmr6) 的 [Ubuntu for OnePlus Pad 2 Pro](https://github.com/yzddmr6/onepluspad-2pro-mainline)：
-  一加 Pad 2 Pro 的设备适配、分区与系统安装。本扩展的实测环境就跑在它装出来的系统上，
-  但它和本项目是两件独立的事——装系统找那边，打字找这里。
+  一加 Pad 2 Pro 的设备适配、分区与系统安装。本扩展的实测环境就跑在它装出来的系统上，但它和本项目是两件独立的事。
 - GNOME Shell 50.1 的 `keyboard.js` / `layout.js` / `grabHelper.js`：本扩展只调用这些公开接口，
   行为均以该版本源码为准。
 
