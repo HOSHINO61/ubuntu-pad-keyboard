@@ -1,0 +1,4 @@
+# GitHub 仓库页右侧的「Sponsor this project」入口。
+# 微信赞赏码不在 GitHub 官方支持列表里（官方只有 GitHub Sponsors、Patreon、
+# Ko-fi、Buy Me a Coffee 等），只能用 custom 放任意链接，最多 4 条。
+custom: ["https://osk.mybailu.cn/assets/img/sponsor-wechat.png"]
