@@ -1,12 +1,13 @@
 # PAD-OSK
 
-一加 Pad 2 Pro（OPD2413 / `erhai`）在 **GNOME 50 Wayland** 下可用的屏幕键盘，其它平板请自测。
+**GNOME 50 Wayland** 下的触屏屏幕键盘，不绑定机型；实测环境是一加 Pad 2 Pro（OPD2413）和一台接实体机的 Dell P2418HT 触控显示器，其它机型请自测。
 PC 风格布局、大按键、**支持中文输入**、可在系统菜单/应用抽屉里按需开关。
 
-- 实测环境：一加 Pad 2 Pro，Ubuntu 26.04.1 LTS，GNOME Shell 50.1，arm64
+- 实测环境（arm64）：一加 Pad 2 Pro（OPD2413），Ubuntu 26.04.1 LTS，GNOME Shell 50.1
+- 实测环境（amd64）：Dell P2418HT 触控显示器接实体机，GNOME Shell 50.1，触控输入正常
 - 实测应用：QQ（Electron）、Chrome、Firefox、终端 —— **均可正常输入，含中文**
 
-> **项目主页：[mybailu.cn/osk](https://mybailu.cn/osk)** —— 功能介绍、截图、安装指引都在这里。
+> **项目主页：[osk.mybailu.cn](https://osk.mybailu.cn)** —— 功能介绍、截图、安装指引都在这里。
 >
 > 源码：**中国大陆用户建议访问 [Gitee 镜像](https://gitee.com/HOSHINO6/ubuntu-pad-keyboard)**，
 > 下载更快、连接更稳定；**海外用户建议使用 [GitHub](https://github.com/HOSHINO61/ubuntu-pad-keyboard)**。
@@ -17,15 +18,15 @@ PC 风格布局、大按键、**支持中文输入**、可在系统菜单/应用
 ## 适用环境
 
 只要能跑 **GNOME 50 Wayland**，平板和笔记本都能用——这是个普通的 GNOME Shell 扩展，
-不绑定机型。下面的实测环境是一加平板 2 Pro，**其它机型请自测**：
+不绑定机型。下面的实测环境是一加平板 2 Pro 和一台接实体机的 Dell P2418HT 触控显示器，**其它机型请自测**：
 
 | 项目 | 要求 |
 |---|---|
-| 设备 | 任何触屏设备（实测：一加平板 2 Pro / OPD2413 / `erhai` / SM8750P） |
-| 系统 | 实测按 [Ubuntu for OnePlus Pad 2 Pro](https://github.com/yzddmr6/onepluspad-2pro-mainline/blob/main/README.zh-CN.md) 安装的 Ubuntu 26.04.1；别的发行版只要 GNOME 50 也能用 |
+| 设备 | 任何触屏设备（实测：一加平板 2 Pro / OPD2413 / SM8750P，arm64；Dell P2418HT 触控显示器接实体机，amd64） |
+| 系统 | 实测环境是 Ubuntu 26.04.1，由 yzddmr6 的 [Ubuntu for OnePlus Pad 2 Pro](https://github.com/yzddmr6/onepluspad-2pro-mainline) 提供；别的发行版只要 GNOME 50 也能用 |
 | 桌面 | **GNOME 50、Wayland 会话**（这是硬要求） |
 
-装系统、分区、驱动问题请到对应的上游项目反馈，不要提到这里。
+本仓库只负责触屏输入；装系统、分区、驱动的问题请到对应项目的 issue 反馈。
 
 > X11 会话、KDE、其他合成器上不能用——本扩展依赖 GNOME Shell 的
 > `Clutter.VirtualInputDevice` 和 `Main.layoutManager`。
@@ -301,24 +302,24 @@ background=/home/user/图片/星空.webp
 1.1 把设置搬出了键盘：点拖动条上的 `⚙`，弹出的是这样一张独立卡片——分组、分隔线、
 彩色图标、右侧是当前值 + `›`（这张用的是自定义配色，蓝 + 米白）：
 
-![PAD-OSK 1.1 设置卡片](https://mybailu.cn/osk/assets/img/v1.1-settings.webp)
+![PAD-OSK 1.1 设置卡片](https://osk.mybailu.cn/assets/img/v1.1-settings.webp)
 
 版本号、恢复默认设置和三条外链收在「关于」这个二级页里：
 
-![「关于」二级页：版本号 1.1 / 恢复默认设置 / 项目网站 · 版本发布 · 作者酷安](https://mybailu.cn/osk/assets/img/v1.1-about.webp)
+![「关于」二级页：版本号 1.1 / 恢复默认设置 / 项目网站 · 版本发布 · 作者酷安](https://osk.mybailu.cn/assets/img/v1.1-about.webp)
 
 > 图里的版本号还写着 1.1（那是 1.1 的实拍）；1.1.1 起关于页显示 `1.1.1`，
 > 站点图片会在下次换图时一起更新。
 
 「中」档（默认）——Quick Settings 里能看到「屏幕键盘」开关，WiFi 名称已打码：
 
-![Quick Settings 里的屏幕键盘开关（中档）](https://mybailu.cn/osk/assets/img/quick-settings.webp)
+![Quick Settings 里的屏幕键盘开关（中档）](https://osk.mybailu.cn/assets/img/quick-settings.webp)
 
 三档尺寸（`⚙` 设置面板里选，当前档填充高亮）：
 
 | 小（55%） | 中（66%） | 大（76%） |
 |---|---|---|
-| ![小](https://mybailu.cn/osk/assets/img/v1.0-size-small.webp) | ![中](https://mybailu.cn/osk/assets/img/v1.0-size-medium.webp) | ![大](https://mybailu.cn/osk/assets/img/v1.0-size-large.webp) |
+| ![小](https://osk.mybailu.cn/assets/img/v1.0-size-small.webp) | ![中](https://osk.mybailu.cn/assets/img/v1.0-size-medium.webp) | ![大](https://osk.mybailu.cn/assets/img/v1.0-size-large.webp) |
 
 三张都是同一套外观（浅色、100% 透明、圆角大、无背景），差别只在尺寸。
 
@@ -335,7 +336,7 @@ background=/home/user/图片/星空.webp
 
 ## 表情
 
-![表情层：字母区被表情网格顶替，底部那行保留](https://mybailu.cn/osk/assets/img/v1.0.1-emoji.webp)
+![表情层：字母区被表情网格顶替，底部那行保留](https://osk.mybailu.cn/assets/img/v1.0.1-emoji.webp)
 
 底部多了一个 `😀` 键。点它是**换层**，不是弹窗：上面四行字母被表情网格顶替，底部那行
 （空格 / 回车 / 😀 / 方向键）留着，再点 😀 就切回字母。三页、每页 32 个，`‹ 1/3 ›`
@@ -450,7 +451,7 @@ scripts/
   sync-github.sh             把 master 重放为 GitHub 身份并强推（见下文）
 ```
 
-站点（`mybailu.cn/osk/`）、截图与完整方案 md 不在本仓库里：它们由网站自己维护，
+站点（`osk.mybailu.cn/`）、截图与完整方案 md 不在本仓库里：它们由网站自己维护，
 仓库只放扩展源码、po、打包脚本和 .deb。
 
 ---
@@ -458,7 +459,7 @@ scripts/
 ## 实现要点（踩过的坑）
 
 这些是实际调试中踩出来并修掉的，完整记录在站点的
-[技术方案页](https://mybailu.cn/osk/tech.html)：
+[技术方案页](https://osk.mybailu.cn/tech.html)：
 
 1. **`addTopChrome(actor, params)` 不能传 `affectsInputRegion`**
    GNOME 50 已移除该参数。传了会抛异常，但 actor **已经半加入** chrome 层，
@@ -517,9 +518,24 @@ scripts/
 
 ## 相关文档
 
-- [Ubuntu for OnePlus Pad 2 Pro](https://github.com/yzddmr6/onepluspad-2pro-mainline/blob/main/README.zh-CN.md) —— 上游：设备适配、分区与系统安装
-- [技术方案页](https://mybailu.cn/osk/tech.html) —— 完整方案与踩坑记录（随站点维护，不在本仓库）
+- [技术方案页](https://osk.mybailu.cn/tech.html) —— 完整方案与踩坑记录（随站点维护，不在本仓库）
 - [`packaging/README.md`](packaging/README.md) —— 打包说明
+
+## 赞助
+
+这个扩展是业余时间写的，MIT 免费，所有功能都在仓库里，没有「赞助版」，也不靠它盈利。如果它确实帮你省了几个小时，可以扫码请我喝杯咖啡——完全自愿，不影响功能、更新和回复。
+
+<p align="center">
+  <img src="https://osk.mybailu.cn/assets/img/sponsor-wechat.png" alt="微信赞赏码" width="300">
+</p>
+
+## 致谢
+
+- [yzddmr6](https://github.com/yzddmr6) 的 [Ubuntu for OnePlus Pad 2 Pro](https://github.com/yzddmr6/onepluspad-2pro-mainline)：
+  一加 Pad 2 Pro 的设备适配、分区与系统安装。本扩展的实测环境就跑在它装出来的系统上，
+  但它和本项目是两件独立的事——装系统找那边，打字找这里。
+- GNOME Shell 50.1 的 `keyboard.js` / `layout.js` / `grabHelper.js`：本扩展只调用这些公开接口，
+  行为均以该版本源码为准。
 
 ## 许可
 
