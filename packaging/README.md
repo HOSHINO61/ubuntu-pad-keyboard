@@ -205,15 +205,19 @@ sha256    471836c743e976d5c8519b1d6a95e7e974d1205f05512d3fa48ab0851cf66695
 深色皮肤修正、三张程序化预置背景，以及「关于 → 许可协议」的独立可滚动弹窗。
 
 ```
-构建      pad-osk_1.1.1_all.deb（129,006 字节）
+构建      pad-osk_1.1.1_all.deb（129,008 字节）
           在 Ubuntu 24.04 x86_64 虚拟机上用 dpkg-deb 构建（纯打包，无编译）
-sha256    cee4d202f8049ac499ddee2077853dde7b480c805ff2e312e33c17708e4f65fd
+sha256    03e40bce78b9d8b49a6318ea278990432bce69c5a6b05b9aafa493d55f5fee0c
 字段      Package: pad-osk  Version: 1.1.1  Architecture: all
 包内      control 2,575 / extension.js 325,543 / metadata.json 659
           locale/zh_CN/LC_MESSAGES/pad-osk@local.mo 2,871
           icons/coolapk.png 6,985（「作者酷安」行图标）
 实机      VMware（amd64 / GNOME 50.1）：设置卡片滚动、卡片与键盘独立拖动、无极拖动、
           三张预置背景、许可弹窗开合与滚动均正常，journalctl 无 JS 异常
+重打包    2026-11-29：项目站迁移到 osk.mybailu.cn，扩展内「项目网站」链接随之更换。
+          只改 extension.js 里那一行 URL，包内其余成员逐字节不变；在 VMware 上
+          dpkg-deb --info / -c 校验通过，dpkg -i 重装后属主 root:root、权限 644 正常。
+          因此字节数与 sha256 更新为上面的值。
 ```
 
 ---
@@ -233,5 +237,5 @@ sha256    cee4d202f8049ac499ddee2077853dde7b480c805ff2e312e33c17708e4f65fd
 - 依赖 `gnome-shell (>= 45, << 60)`：扩展用了 GNOME 45+ 的 ESM 扩展 API
   和 `Clutter.VirtualInputDevice`
 - 只在 **GNOME 50.1 / Ubuntu 26.04.1 / arm64** 上实测过
-- GDM 登录界面**不会**有屏幕键盘（greeter 是独立用户，看不到这个扩展）；
-  若要在登录界面输入，只能靠实体键盘或启用自动登录
+- GDM 登录界面**不会加载这个扩展**（greeter 是独立用户，看不到它）；
+  登录时用 GDM 自带的屏幕键盘（右上角辅助功能菜单 → 屏幕键盘），或插实体键盘
