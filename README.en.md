@@ -332,24 +332,24 @@ Your own colours in `[custom]` are likewise never deleted: they are your data, n
 
 1.1 moved the settings out of the keyboard: tapping `⚙` on the grip bar pops a separate card — groups, separators, coloured icons, the current value on the right plus a `›` (this shot uses a custom palette, blue on cream):
 
-![PAD-OSK 1.1 settings card](https://osk.mybailu.cn/assets/img/v1.1-settings.webp)
+![PAD-OSK 1.1 settings card](screenshots/v1.1-settings.webp)
 
 The version number, reset and three external links live on the «About» sub-page:
 
-![About sub-page: version 1.1 / reset to defaults / project site · releases · author on Coolapk](https://osk.mybailu.cn/assets/img/v1.1-about.webp)
+![About sub-page: version 1.1 / reset to defaults / project site · releases · author on Coolapk](screenshots/v1.1-about.webp)
 
 > The version in the screenshot still reads 1.1 (it was taken on 1.1); the current version
 > shows `1.1.2` on the About page. The site images will be refreshed with the next update.
 
 The «Medium» step (default) — the «Screen Keyboard» switch is visible in Quick Settings; the Wi-Fi name is masked:
 
-![Screen keyboard switch in Quick Settings (medium)](https://osk.mybailu.cn/assets/img/quick-settings.webp)
+![Screen keyboard switch in Quick Settings (medium)](screenshots/quick-settings.webp)
 
 Three of the five steps (chosen in the `⚙` panel; the active one is filled):
 
 | Small (55%) | Medium (66%) | Large (76%) |
 |---|---|---|
-| ![Small](https://osk.mybailu.cn/assets/img/v1.0-size-small.webp) | ![Medium](https://osk.mybailu.cn/assets/img/v1.0-size-medium.webp) | ![Large](https://osk.mybailu.cn/assets/img/v1.0-size-large.webp) |
+| ![Small](screenshots/v1.0-size-small.webp) | ![Medium](screenshots/v1.0-size-medium.webp) | ![Large](screenshots/v1.0-size-large.webp) |
 
 All three use the same look (light palette, 100% transparency, large radius, no backdrop); only the size differs.
 
@@ -363,7 +363,7 @@ To add a language, copy `po/zh_CN.po` to `po/<lang>.po`, translate the `msgstr` 
 
 ## Emoji
 
-![Emoji layer: the letter area is replaced by a grid, the bottom row stays](https://osk.mybailu.cn/assets/img/v1.0.1-emoji.webp)
+![Emoji layer: the letter area is replaced by a grid, the bottom row stays](screenshots/v1.0.1-emoji.webp)
 
 There is a `😀` key in the bottom row. It **switches layers** rather than opening a popup: the four letter rows are replaced by an emoji grid while the bottom row (space / enter / 😀 / arrows) stays; tapping 😀 again returns to letters. Three pages of 32, paged with `‹ 1/3 ›`.
 
@@ -458,6 +458,7 @@ README.md                    this file
 README.en.md                 English version
 DEVELOPMENT.md               developer notes (English)
 DEVELOPMENT.zh-CN.md         developer notes (Chinese)
+screenshots/                 images used by this file
 LICENSE                      MIT
 .gitattributes               forces LF (see «Line endings»)
 dist/                        build output (.deb)
@@ -538,7 +539,7 @@ These were all found and fixed while debugging on the device; the full record is
 This extension is written in spare time and is MIT-licensed. Every feature is in the repository; there is no «sponsor edition» and it is not a source of income. If it did save you a few hours, you can buy me a coffee — entirely voluntary, and it affects nothing about features, updates or replies.
 
 <p align="center">
-  <img src="https://osk.mybailu.cn/assets/img/sponsor-wechat.png" alt="WeChat sponsorship QR" width="300">
+  <img src="screenshots/sponsor-wechat.png" alt="WeChat sponsorship QR" width="300">
 </p>
 
 ## Credits

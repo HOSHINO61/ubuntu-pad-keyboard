@@ -377,24 +377,24 @@ background=/home/user/图片/星空.webp
 1.1 把设置搬出了键盘：点拖动条上的 `⚙`，弹出的是这样一张独立卡片——分组、分隔线、
 彩色图标、右侧是当前值 + `›`（这张用的是自定义配色，蓝 + 米白）：
 
-![PAD-OSK 1.1 设置卡片](https://osk.mybailu.cn/assets/img/v1.1-settings.webp)
+![PAD-OSK 1.1 设置卡片](screenshots/v1.1-settings.webp)
 
 版本号、恢复默认设置和三条外链收在「关于」这个二级页里：
 
-![「关于」二级页：版本号 1.1 / 恢复默认设置 / 项目网站 · 版本发布 · 作者酷安](https://osk.mybailu.cn/assets/img/v1.1-about.webp)
+![「关于」二级页：版本号 1.1 / 恢复默认设置 / 项目网站 · 版本发布 · 作者酷安](screenshots/v1.1-about.webp)
 
 > 图里的版本号还写着 1.1（那是 1.1 的实拍）；当前版本关于页显示 `1.1.2`，
 > 站点图片会在下次换图时一起更新。
 
 「中」档（默认）——Quick Settings 里能看到「屏幕键盘」开关，WiFi 名称已打码：
 
-![Quick Settings 里的屏幕键盘开关（中档）](https://osk.mybailu.cn/assets/img/quick-settings.webp)
+![Quick Settings 里的屏幕键盘开关（中档）](screenshots/quick-settings.webp)
 
 三档尺寸（`⚙` 设置面板里选，当前档填充高亮）：
 
 | 小（55%） | 中（66%） | 大（76%） |
 |---|---|---|
-| ![小](https://osk.mybailu.cn/assets/img/v1.0-size-small.webp) | ![中](https://osk.mybailu.cn/assets/img/v1.0-size-medium.webp) | ![大](https://osk.mybailu.cn/assets/img/v1.0-size-large.webp) |
+| ![小](screenshots/v1.0-size-small.webp) | ![中](screenshots/v1.0-size-medium.webp) | ![大](screenshots/v1.0-size-large.webp) |
 
 三张都是同一套外观（浅色、100% 透明、圆角大、无背景），差别只在尺寸。
 
@@ -411,7 +411,7 @@ background=/home/user/图片/星空.webp
 
 ## 表情
 
-![表情层：字母区被表情网格顶替，底部那行保留](https://osk.mybailu.cn/assets/img/v1.0.1-emoji.webp)
+![表情层：字母区被表情网格顶替，底部那行保留](screenshots/v1.0.1-emoji.webp)
 
 底部多了一个 `😀` 键。点它是**换层**，不是弹窗：上面四行字母被表情网格顶替，底部那行
 （空格 / 回车 / 😀 / 方向键）留着，再点 😀 就切回字母。三页、每页 32 个，`‹ 1/3 ›`
@@ -513,6 +513,7 @@ README.md                    本文件（中文）
 README.en.md                 英文版
 DEVELOPMENT.zh-CN.md         开发文档（中文）
 DEVELOPMENT.md               开发文档（英文）
+screenshots/                 本文件用到的截图
 LICENSE                      MIT
 .gitattributes               强制 LF 换行（见上文「换行符」）
 dist/                        构建产物 (.deb)
@@ -616,7 +617,7 @@ tools/
 这个扩展是业余时间写的，MIT 免费，所有功能都在仓库里，没有「赞助版」，也不靠它盈利。如果它确实帮你省了几个小时，可以扫码请我喝杯咖啡——完全自愿，不影响功能、更新和回复。
 
 <p align="center">
-  <img src="https://osk.mybailu.cn/assets/img/sponsor-wechat.png" alt="微信赞赏码" width="300">
+  <img src="screenshots/sponsor-wechat.png" alt="微信赞赏码" width="300">
 </p>
 
 ## 致谢

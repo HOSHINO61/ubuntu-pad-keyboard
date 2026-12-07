@@ -636,12 +636,9 @@ Please include:
 
 ### 12.4 Commit messages
 
-Chinese or English, but say what changed and why. This project uses these trailers:
-
-```
-Assisted-by: LLM
-Co-Authored-By: DeepSeek V4.1 flash <noreply@deepseek.com>
-```
+Chinese or English, but say what changed and why. Do **not** add AI-assistance
+trailers (`Assisted-by:`, `Co-Authored-By: <model>` and the like): the commits
+are the maintainer's, and the trailer only adds noise to every log and release page.
 
 ---
 
