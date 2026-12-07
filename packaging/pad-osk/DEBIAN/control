@@ -1,10 +1,10 @@
 Package: pad-osk
 Version: 1.1.2
 Architecture: all
-Maintainer: erhai <user@opd2413.local>
+Maintainer: HOSHINO61 <HOSHINO61@users.noreply.github.com>
 Section: utils
 Priority: optional
-Depends: gnome-shell (>= 45), gnome-shell (<< 60), libglib2.0-bin
+Depends: gnome-shell (>= 46), gnome-shell (<< 60), libglib2.0-bin
 Recommends: ibus, ibus-libpinyin
 Description: On-screen keyboard with palettes, sizes and transparency
  A GNOME Shell extension that draws a PC-style on-screen keyboard and injects
@@ -25,17 +25,19 @@ Description: On-screen keyboard with palettes, sizes and transparency
  of its own: it drops below (or above) the keyboard, titles itself, and lists
  one row per setting in the MIUIX style -- icon, title and subtitle, the
  current value and a chevron that expands the row. The rows pick one of five
- key sizes (55%, 62%, 66%, 71%, 76% of the screen width), the palette
+ key sizes (45%, 55%, 66%, 76%, 85% of the screen width), the palette
  (graphite / light / warm / high contrast, plus a custom palette with presets,
  a spectrum and a hex field for panel, key, modifier, pressed and accent),
  how see-through the panel is (100% down to 50%), the corner radius, and an
  optional backdrop image from ~/.config/pad-osk/backgrounds/. The About group
- carries a reset button, a link to the project site and a link to the GitHub
+ carries a hot-reload button (development), a reset button that asks for
+ confirmation, a link to the project site and a link to the GitHub
  releases. Settings are remembered per user and can be fine-tuned from
  ~/.config/pad-osk/position.kf. The panel can be dragged, collapsed to a thin
  bar, closed, and hidden from Quick Settings or the application grid. It steps
  aside when the shutdown/session dialog appears.
  .
- A key-click sound can be switched on from the settings card -- off, blue,
- brown or red switch -- played through the shell's own sound player, because a
- tablet has no vibration motor to give that feedback.
+ A key-click sound can be switched on from the settings card: five built-in
+ characters (crisp, round, deep, wood, beep), each at four levels, or a wav/mp3
+ of your own up to three seconds. It is played through the shell's own sound
+ player, because a tablet has no vibration motor to give that feedback.

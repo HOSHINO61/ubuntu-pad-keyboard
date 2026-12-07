@@ -3,6 +3,8 @@
 面向想改代码、报 bug 或做移植的人。用户向的安装与功能说明在 [README.md](README.md)。
 
 > English version: [DEVELOPMENT.md](DEVELOPMENT.md)
+>
+> 本文对应：包版本 `1.1.2`、`metadata.json` 的 `version: 13`、`shell-version: 46–50`。
 
 ---
 
@@ -49,9 +51,9 @@ Shell 扩展同时绕开两条：
 | 会话 | Wayland（X11 未测试，不承诺） |
 | 发行版 | Ubuntu 24.04（GNOME 46）到 26.04（GNOME 50）；其它带 GNOME 的发行版同理 |
 | 架构 | `Architecture: all`，arm64 与 amd64 同一份包 |
-| 依赖 | `gnome-shell`、`libglib2.0-bin`；推荐 `ibus` + `ibus-libpinyin`（中文） |
+| 依赖 | `gnome-shell (>= 46)`、`libglib2.0-bin`；推荐 `ibus` + `ibus-libpinyin`（中文） |
 
-`metadata.json` 的 `shell-version` 是 `["46","47","48","49","50"]`。扩版本不是改个数字了事，依据见第 10 节。
+`metadata.json` 的 `shell-version` 是 `["46","47","48","49","50"]`，`DEBIAN/control` 的 `Depends` 下限也是 46 —— 两处必须一致。扩版本不是改个数字了事，依据见第 10 节。
 
 ---
 
@@ -59,14 +61,17 @@ Shell 扩展同时绕开两条：
 
 ```
 scripts/pad-osk-ext/        扩展本体（安装后整个目录进 /usr/share/gnome-shell/extensions/pad-osk@local/）
-  extension.js              全部逻辑，单文件，约 6600 行
-  metadata.json             uuid / 版本 / shell-version
-  stylesheet.css            极少量静态样式（大部分样式在 JS 里按 scale 现算）
-  sounds/                   按键音 blue.wav / brown.wav / red.wav
+  extension.js              入口，约 2.8 KB：只负责按需 import impl.js，见 6.1
+  impl.js                   全部逻辑，单文件，约 360 KB
+  metadata.json             uuid / 版本 / shell-version / version-name
+  sounds/v100|v75|v50|v25/  按键音，四档音量各 90 个 wav，见 7.11
   icons/coolapk.png         关于页的品牌图标
+  locale/                   msgfmt 的产物，构建时生成，不进仓库
 scripts/pad-osk-toggle.sh   命令行开关，写状态文件（安装为 /usr/bin/pad-osk）
 scripts/pad-osk.desktop     应用列表里的图标入口
 po/zh_CN.po                 简体中文翻译（英文 msgid 为源）
+tools/gen-key-sounds.py     生成 sounds/ 下全部 wav，见 7.12
+tools/check-i18n.py         检查代码里的 T() 是否都有对应 msgid
 packaging/build-deb.sh      打包脚本，产物 dist/pad-osk_<ver>_<arch>.deb
 packaging/README.md         打包细节与排错
 docs/                       项目站点源文件（index / tech / dev）
@@ -74,7 +79,7 @@ docs/                       项目站点源文件（index / tech / dev）
                             不进仓库，随服务器单独维护、单独发布
 ```
 
-扩展**没有构建步骤**：`extension.js` 被 shell 直接加载，改完只要重新登录就生效。这是刻意的——任何 transpile/bundle 都会让"改一行看效果"变慢。
+扩展**没有构建步骤**：两个 `.js` 被 shell 直接加载。这是刻意的——任何 transpile/bundle 都会让"改一行看效果"变慢。
 
 ---
 
@@ -92,21 +97,43 @@ sh packaging/build-deb.sh      # → dist/pad-osk_<ver>_all.deb
 sudo apt install ./dist/pad-osk_<ver>_all.deb
 ```
 
-`build-deb.sh` 会做四件事：拷贝源码树、用 `msgfmt` 编译 `po/*.po` 到 `locale/<lang>/LC_MESSAGES/`、设置权限（`DEBIAN` 必须 0755，否则 `dpkg-deb` 拒绝构建）、调用 `dpkg-deb --build --root-owner-group`。
+`build-deb.sh` 会做五件事：校验版本号两处一致、拷贝源码树（`*.js` 全带，不再逐个列名）、用 `msgfmt` 编译 `po/*.po` 到 `locale/<lang>/LC_MESSAGES/`、设置权限（`DEBIAN` 必须 0755，否则 `dpkg-deb` 拒绝构建）、调用 `dpkg-deb --build --root-owner-group`。
 
 ### 5.2 开发时的迭代方式
 
-**Wayland 下扩展不能热重载。** 改完 `extension.js` 必须注销再登录（或在 X11 会话里 `Alt+F2` → `r`，但那不是我们的目标环境）。
+**改 `impl.js` 不需要重启。** 入口是一个 loader，它用带时间戳的 `import()` 加载 `impl.js`（见 6.1），所以下列任一操作都会重新读盘并执行新代码，约一秒：
 
-推荐用符号链接代替反复安装：
+```sh
+# 1. 设置卡片 → 关于 → 热重载
+# 2. 或者命令行
+gnome-extensions disable pad-osk@local && gnome-extensions enable pad-osk@local
+```
+
+推送代码到开发机上的快捷方式：
+
+```sh
+scp scripts/pad-osk-ext/impl.js user@tablet:/tmp/impl.js
+ssh user@tablet 'sudo cp /tmp/impl.js /usr/share/gnome-shell/extensions/pad-osk@local/impl.js
+                 gnome-extensions disable pad-osk@local
+                 gnome-extensions enable pad-osk@local'
+```
+
+**热重载救不了的三类改动，必须重启会话（注销或重启整机）：**
+
+| 改动 | 为什么 |
+| --- | --- |
+| `po/*.po` 的新 msgid | gettext 编目在 shell 启动时读入内存，没有重载 API |
+| `metadata.json` | shell 启动时缓存扩展元数据 |
+| `extension.js` 本身 | loader 自己是被缓存的那个模块 |
+
+替换 `sounds/*.wav` 不用重启：每次播放都按路径重新打开文件。
+
+也可以用符号链接代替反复安装（但同 uuid 两份会互相遮蔽，链接过去后别再留 `/usr/share` 下的副本）：
 
 ```sh
 ln -sfn "$PWD/scripts/pad-osk-ext" \
   ~/.local/share/gnome-shell/extensions/pad-osk@local
-# 不要同时保留 /usr/share 下的同名副本，两个同 uuid 的扩展会互相遮蔽
 ```
-
-然后每次改完 `gnome-session-quit --logout`，重新登录看效果。
 
 ### 5.3 看日志
 
@@ -114,22 +141,40 @@ ln -sfn "$PWD/scripts/pad-osk-ext" \
 journalctl --user -f -o cat /usr/bin/gnome-shell | grep pad-osk
 ```
 
-`enable()` 会打印版本、gettext 是否就绪、是否关掉了系统键盘；`_reflow()` 会打印面板实测宽度和占屏幕百分比——调尺寸时不用截图就能核对。
+`enable()` 会打印 gettext 是否就绪、是否关掉了系统键盘、快捷开关有没有挂上；`_reflow()` 会打印面板实测宽度和占屏幕百分比——调尺寸时不用截图就能核对。
 
 ---
 
 ## 6. 架构总览
 
-### 6.1 生命周期
+### 6.1 两个文件：loader 与 impl
 
-`enable()` 的顺序是有讲究的，不要随意调换：
+```
+extension.js  (GNOME 加载的入口，约 2.8 KB)
+  └── enable() → await import('impl.js?v=<时间戳>') → impl.create(this) → impl.enable()
+```
 
-1. 绑定 gettext（实例方法优先，模块级导出兜底）
+**为什么要拆。** GNOME 把已加载扩展的模块缓存在 ESM 注册表里一整个会话，所以改 `extension.js` 之后 `gnome-extensions disable/enable` 不会重新读盘——实测：把磁盘上的日志字符串改成 `v99`，toggle 后打印的仍是 `v15`。
+
+**为什么拆了就能热重载。** GJS 的模块缓存键是**完整 URI（含查询串）**。给 `impl.js` 加一个变化的 `?v=`，每次都拿到一个新模块，这就是热重载的全部原理（实测：同一进程内 `?v=1` 与 `?v=2` 得到两份不同代码）。
+
+**loader 的注意事项：**
+
+- `enable()` 里发起异步 import，GNOME 不等它结束就把扩展记为"已启用"。加载失败会落在 `impl load failed` 日志，而不是抛到 shell。
+- `disable()` 可能发生在 import 还没回来的时刻，所以 `_loadImpl()` 在 `await` 之后要复查 `_alive`。
+- 带 `?v=` 的 import 万一失败（老版本 GJS 不接受文件 URI 带查询串），会退回普通 `import()`：热重载失效，键盘照常。
+- 关于页的「热重载」按钮调的就是 `loader.reload()`：先 `impl.disable()`，再用新时间戳加载一次。不需要经过 ExtensionManager。
+
+### 6.2 生命周期
+
+`impl.enable()` 的顺序是有讲究的，不要随意调换：
+
+1. 绑定 gettext（实例方法优先，模块级导出兜底），并从 `metadata.json` 的 `version-name` 取版本号
 2. 取 Clutter seat，创建 `KEYBOARD_DEVICE` 虚拟设备；失败就直接 return（没有注入能力，画出来也没用）
 3. 关掉 a11y 的系统屏幕键盘，记下原值
 4. 初始化状态（修饰键、连发、各种按钮引用数组）
 5. `_migrateConfig()`：把旧配置目录一次性搬到 `~/.config/pad-osk`
-6. `_loadConfig()`，恢复尺寸/主题/透明/圆角/背景/表情模式/按键音
+6. `_loadConfig()`，恢复尺寸/主题/透明/圆角/背景/表情模式/按键音/音量/自定义音效
 7. 建 actor：容器（BinLayout）→ 面板（BoxLayout）→ 握把 → 设置卡片 → 表情层 → 按键行
 8. `addTopChrome(container)`，**不带任何参数**
 9. 设置卡片挂到 `Main.uiGroup`（原因见 7.6）
@@ -139,9 +184,9 @@ journalctl --user -f -o cat /usr/bin/gnome-shell | grep pad-osk
 
 `disable()` 必须**逆序**拆干净：销毁 indicator、移除所有 timeout/monitor、detach 卡片、`removeChrome` + destroy 容器、清空所有引用、把模块级 `THEME/OPACITY/RADIUS/BACKGROUND_URI` 复位、恢复 a11y 设置、`_vdev = null`。
 
-模块级变量（`THEME`、`OPACITY`、`RADIUS`、`BACKGROUND_URI`）会在多个实例间存活，`disable()` 不复位就会污染下一次 `enable()`。
+模块级变量（`THEME`、`OPACITY`、`RADIUS`、`BACKGROUND_URI`、`APP_VERSION`）会在多个实例间存活，`disable()` 不复位就会污染下一次 `enable()`。
 
-### 6.2 actor 树
+### 6.3 actor 树
 
 ```
 Main.uiGroup
@@ -156,7 +201,7 @@ Main.uiGroup
 
 卡片不在 `_container` 里的原因：top chrome 容器的输入区域只有它子节点的首选尺寸那么大，卡片画到外面就点不到。挂 `uiGroup` 才有点击。
 
-### 6.3 一次触摸的完整链路
+### 6.4 一次触摸的完整链路
 
 ```
 TOUCH_BEGIN
@@ -183,10 +228,12 @@ TOUCH_END / TOUCH_CANCEL → stage 捕获 → _repeatEnd()  兜底
 键盘布局是纯数据（`LAYOUT`，5 行），每个键是一个描述符：
 
 ```js
-ch('a')                 // 字符键：base + shifted，默认 minW 64
-act('Tab', XK.Tab, 96)  // 功能键：固定 keysym
-md('Shift', 'shift')    // 修饰键：参与粘滞状态机
+ch('a')                 // 字符键：base + shifted，默认 minW 64，kind 'key'
+act('Tab', XK.Tab, 96)  // 功能键：固定 keysym，kind 'act'
+md('Shift', 'shift')    // 修饰键：参与粘滞状态机，kind 'mod'
 ```
+
+`kind` 不只是样式选择器——它同时决定按键音的类别（见 7.11）。
 
 按键宽度用**像素 min-width**（64 / 82 / 88 / 96 / 100 / 108 / 120 / 136 / 340），不是字符数也不是 grid。`px(value, scale)` 一律四舍五入到整数像素——St 在分数像素下字会发虚。
 
@@ -262,9 +309,10 @@ REPEATABLE = {BackSpace, Left, Up, Right, Down}   // 只有这些功能键连发
 
 - 打开时按键盘上方/下方的剩余空间决定放哪边，放不下就压缩高度并出现滚动。
 - 行样式是**仿 MIUIX 的分组行**：图标 + 标题/副标题 + 当前值 + 展开箭头，点击展开详情区。这是自绘实现，不引用任何 MIUI 组件或资源。
-- 展开/收起走 `_toggleSection(key)`，同时只允许一个 section 展开（`_syncSectionValues()` 保证标题右侧的当前值始终正确）。
+- 展开/收起走 `_toggleSection(key)`，同时只允许一个 section 展开（`_syncSectionValues()` 保证标题右侧的当前值始终正确，按键音那行显示「清脆 100%」这种组合值）。
 - 卡片可整体拖动（`_onSettingsCardDrag`），拖动与滚动手势用 `_scrollSwallowRelease` 区分，避免"想滚却把卡片拖走"。
 - 每次打开都回到默认位置（`_cardOffsetX/Y = 0`）：上次拖到哪里只对那一次有效。
+- 详情区的**行高很贵**：卡片只显示一屏，一个 section 里塞两行以上容易掉到折叠线以下。音量那行因此用了小一号的 chip（`sizeBtnCompactStyle`）。
 
 ### 7.7 配色与自定义取色
 
@@ -279,7 +327,7 @@ REPEATABLE = {BackSpace, Left, Up, Right, Down}   // 只有这些功能键连发
 - 目录：`~/.config/pad-osk/backgrounds/`，启动时确保存在。
 - 选择器优先用 portal/文件选择器，不可用时退到 `zenity`；打开选择器前 `_yieldForPicker()` 先把键盘藏起来（否则选择器被键盘挡住），选完 `_restoreAfterPicker()` 恢复。
 - "无"只关闭显示，路径仍记住，再点能回来（`background_enabled` 与 `background` 分开存）。
-- 删除是两段式：点"确认删"进入待删状态，再点一次才真删（`_pendingDelete` + 3 秒超时复位）。
+- 删除是两段式：点"确认删"进入待删状态，再点一次才真删（`_pendingDelete` + 5 秒超时复位）。
 
 ### 7.9 表情层
 
@@ -295,30 +343,104 @@ REPEATABLE = {BackSpace, Left, Up, Right, Down}   // 只有这些功能键连发
 
 ### 7.11 按键音
 
-平板上没有振动马达，声音是唯一的触觉替代。
+平板上没有振动马达，声音是唯一的触觉替代。整个音效系统的设计目标是"别像机关枪"。
+
+**播放方式**
 
 ```js
 global.display.get_sound_player().play_from_file(file, 'pad-osk key', null);
 ```
 
-- 走 mutter 的 `Meta.SoundPlayer`：不起独立进程、不抢焦点、受系统音量控制、能和其他声音混音。
-- 在 `_emit()` 末尾调用，所以字母、符号、功能键、连发都有声音。
-- 45ms 节流（`CLICK_MIN_GAP_US`）：约 22 次/秒的上限，按住连发时不会糊成噪音。
-- 三个 wav 是 44.1kHz / 16bit / 单声道，体积极小（4–5KB）。
+走 mutter 的 `Meta.SoundPlayer`：不起独立进程、不抢焦点、受系统音量控制、能和其他声音混音。
 
-### 7.12 Quick Settings 与跨进程显隐
+**五套音色**
 
-- Quick Settings 的开关类用 `GObject.registerClass` 在**模块作用域**注册一次（`makeQsClasses` 里缓存 `_qsClasses`）。GType 名在进程内唯一，每次 `enable()` 都注册会抛"already registered"。
+| 名称 | 内部 id | 来源 | 听感 |
+| --- | --- | --- | --- |
+| 清脆 | `crisp` | 历史样本 blue | 高频、极短 |
+| 圆润 | `round` | 历史样本 brown | 中频、稍长 |
+| 沉稳 | `deep` | 历史样本 red | 更低更厚、更长 |
+| 木质 | `wood` | 合成（阻尼 520/1180 Hz 共振 + 攻击噪声） | 中低频"嗒" |
+| 电子 | `beep` | 合成（0.9 kHz 三角波） | 干净短音 |
+
+外加 `off`（关）和 `custom`（用户自己的 wav/mp3）。**旧的 `blue/brown/red` 作为别名仍然认**，老配置不会坏。
+
+**按类分音**
+
+同一个音色下，三类键的取法不同：
+
+| 类 | 判定 | 处理 |
+| --- | --- | --- |
+| 大写键 `big` | keysym 是 BackSpace / Return / space / Tab | 音高 ×0.86、更闷、**+2.5 dB** |
+| 修饰键 `mod` | `_playClick(null, 'mod')` 直接指定 | 音高 ×1.12、更亮、**−3 dB** |
+| 普通键 | 其余 | 原样 |
+
+**消除"机关枪"**：每类有 6 个 take，随机选，且**不会连续两次选同一个**。take 之间差音高 ±2%、亮度 ±5%、电平 ±1 dB。
+
+**四档音量**
+
+`Meta.SoundPlayer.play_from_file()` **没有音量参数**（`SoundPlayer` 只有 `play_from_file` 和 `play_from_theme` 两个方法），所以音量是烘焙进文件的：
+
+```
+sounds/v100/  v75/  v50/  v25/     每档 90 个 wav（5 音色 × 3 类 × 6 take）
+```
+
+文件命名：
+
+```
+<id>.wav            普通键 take 0（也是参考 take）
+<id>_1..5.wav       普通键其余 take
+<id>_big_0..5.wav   大键
+<id>_mod_0..5.wav   修饰键
+```
+
+缺类目文件时回退到参考 take，所以只放一个 `<id>.wav` 也能工作。
+
+**节流**：45 ms（`CLICK_MIN_GAP_US`），约 22 次/秒上限，按住连发时不会糊成噪音。
+
+**自定义音效**
+
+- 文件复制到 `~/.config/pad-osk/sounds/`（原文件移动后仍可用）
+- 校验：只收 `.wav` / `.mp3`、≤ 5 MB、≤ 3 秒；不合格会在行尾显示原因 5 秒
+- WAV 时长精确解析 `fmt `/`data` chunk；MP3 按帧头码率估算（CBR 假设，VBR 可能判偏，只会"误判为太长"）
+- 一个文件管所有键：没有变体、没有大键/修饰键区分
+- **音量档对它无效**（四档是烘焙在内置包里的），所以选中自定义时音量行会自动隐藏
+
+### 7.12 音效资源生成
+
+`sounds/` 下的 360 个 wav 全部由 [`tools/gen-key-sounds.py`](tools/gen-key-sounds.py) 生成，不要手改：
+
+```sh
+python3 tools/gen-key-sounds.py
+```
+
+脚本做的事，以及为什么：
+
+| 处理 | 原因 |
+| --- | --- |
+| 尾部 2.5 ms 淡出 + 2 ms 真静音 | 历史样本 brown/red 在满幅处硬切，每下点击结尾都有爆音 |
+| 三套响度对齐到各自目标（crisp .080 / round .082 / deep .088 / wood .078 / beep .072） | 原样本 RMS 差 3.1 dB，换音色时音量会跳 |
+| 每类 6 个 take（音高/亮度/电平抖动） | 单采样重复是"机关枪"的根 |
+| 大键 +2.5 dB、修饰键 −3 dB | 真实键盘的空格/回车比字母沉，修饰键更轻 |
+| 四个音量目录 | `play_from_file()` 没有音量参数 |
+
+脚本结尾会打印每类每档的 RMS、零交叉率、时长和尾部静音，并检查削波 —— 这些就是可核对的验收指标。
+
+### 7.13 Quick Settings 与跨进程显隐
+
+- 开关类用 `GObject.registerClass` 注册，**GType 名带每次求值唯一的后缀**（`PadOskToggle<时间戳+随机>`）。原因：热重载会让 `impl.js` 重新求值，固定 GType 名第二次注册会抛 `Type name ... is already registered`；那个异常会被 `enable()` 的 try/catch 吞掉，表现是**快捷开关静默消失**而键盘照常工作——曾经真的踩过。
 - 通过 `Main.panel.statusArea.quickSettings.addExternalIndicator()` 挂上去（半公开 API，见第 10 节）。
 - 开关的 `notify::checked` 要防回环：程序自己改 `checked` 时会再触发一次信号，`_syncingToggle` 用来吞掉这个回声，否则键盘会把自己写成"关闭"再也不出来。
 - 跨进程显隐靠状态文件 `~/.config/pad-osk/visible`，内容只有 `"1"` 或 `"0"`。`scripts/pad-osk-toggle.sh` 写它，扩展用 `Gio.FileMonitor` 监听。这样终端里 `pad-osk on/off` 能立刻生效，不需要和 shell 通信。
 
-### 7.13 国际化
+### 7.14 国际化
 
 - 所有面向用户的字符串用英文写（作为 msgid），渲染时过 `T()`。
-- `T()` 用 `this.gettext`（Extension 实例方法），它在实例创建时把 text domain 绑到本扩展的 uuid 和 `locale/` 目录。
+- `T()` 用 `this._ext.gettext`（Extension 实例方法），它在实例创建时把 text domain 绑到本扩展的 uuid 和 `locale/` 目录。
 - **不要用 `GLib.bindtextdomain()`**：GJS 没有这个函数，调用会抛错；即使 `.mo` 装对了，所有字符串也会静默保持英文。
 - 打包时 `msgfmt --check` 编译 `po/*.po`；缺 `msgfmt` 会直接构建失败（故意的，避免打出没有翻译的包）。
+- 改完 `po` 之后跑一次 `python3 tools/check-i18n.py`：它把代码里所有 `T('...')` 和 po 的 msgid 对一遍，列出缺失项。
+- **gettext 编目在 shell 启动时读进内存，没有重载 API。** 新增 msgid 之后热重载看到的仍是英文，必须重启会话——这不是 bug。
 
 ---
 
@@ -326,7 +448,7 @@ global.display.get_sound_player().play_from_file(file, 'pad-osk key', null);
 
 ### 8.1 `~/.config/pad-osk/position.kf`
 
-Kf 风格（GLib KeyFile），两个组：
+Kf 风格（GLib KeyFile），三个组：
 
 ```ini
 [position]
@@ -335,11 +457,13 @@ y=980
 
 [layout]
 size=medium
-theme=Graphite
-opacity=1
-radius=8
+theme=light
+opacity=0.6
+radius=16
 emoji_mode=paste
-sound=blue
+sound=crisp
+sound_volume=100
+sound_file=/home/user/.config/pad-osk/sounds/my-click.wav
 background=/home/user/.config/pad-osk/backgrounds/wall.webp
 background_enabled=1
 scale_small=0.62
@@ -358,11 +482,13 @@ on=#4c8dff
 | --- | --- | --- |
 | `position.x/y` | 整数 | 面板左上角，逻辑像素 |
 | `layout.size` | `xsmall`…`xlarge` | 五档 |
-| `layout.theme` | 主题名或 `Custom` | 找不到就回落默认 |
+| `layout.theme` | 主题名或 `custom` | 找不到就回落默认 |
 | `layout.opacity` | 0.5–1.0 | 整块透明度 |
 | `layout.radius` | 0–40 | 圆角基数，其它圆角由它派生 |
 | `layout.emoji_mode` | `paste` / `keysym` | 表情发送方式 |
-| `layout.sound` | `off` / `blue` / `brown` / `red` | 按键音 |
+| `layout.sound` | `off` / `crisp` / `round` / `deep` / `wood` / `beep` / `custom` | 按键音；`blue`/`brown`/`red` 作为旧别名仍认 |
+| `layout.sound_volume` | `100` / `75` / `50` / `25` | 内置音色的音量档，写别的值回落 100 |
+| `layout.sound_file` | 绝对路径 | 自定义音效；文件不存在会回落 `crisp` |
 | `layout.background` | 绝对路径 | 背景图，关掉也保留 |
 | `layout.background_enabled` | `0` / `1` | 背景是否显示 |
 | `layout.scale_*` | 数值 | 手动微调的 scale 覆盖，存在时优先于按屏宽反推 |
@@ -388,11 +514,18 @@ on=#4c8dff
 # 跟日志
 journalctl --user -f -o cat /usr/bin/gnome-shell | grep -i pad-osk
 
-# 语法检查（GJS 是 ES module，用 node 当语法解析器足够）
-node --input-type=module --check < scripts/pad-osk-ext/extension.js
+# 语法检查（两个文件都是 ES module，node 当解析器足够）
+node --check scripts/pad-osk-ext/impl.js
+node --check scripts/pad-osk-ext/extension.js
 
 # 校验 metadata
 python3 -m json.tool scripts/pad-osk-ext/metadata.json
+
+# 翻译覆盖
+python3 tools/check-i18n.py
+
+# 重生成音效
+python3 tools/gen-key-sounds.py
 ```
 
 GNOME 自带 Looking Glass（`Alt+F2` → `lg`）：`Errors` 页看异常栈，`Evaluator` 页可以直接摸 `Main.layoutManager`、`global.display`，比加日志快。
@@ -408,8 +541,13 @@ GNOME 自带 Looking Glass（`Alt+F2` → `lg`）：`Errors` 页看异常栈，`
 | 打一个字冒出两个 | 按下与抬起之间重建了按钮 | 改样式不要重建 actor（用 `_styledKeys` 原地改） |
 | 设置卡片点不动 | 卡片被挂进了 top chrome 容器 | 必须挂 `Main.uiGroup` |
 | 快捷开关自己弹回去 | `notify::checked` 回声 | 用 `_syncingToggle` 挡掉程序性写入 |
-| 中文全是英文 | gettext 没绑上 | 用 `this.gettext`，不要 `GLib.bindtextdomain` |
-| 改了代码没变化 | Wayland 不能热重载 | 注销重登；并确认没有两份同 uuid 的扩展 |
+| **快捷开关消失**，键盘正常 | GType 名重复注册（`already registered`） | 检查 `QS_GEN` 还在；异常被 enable 吞了，看日志 |
+| 中文全是英文 | gettext 没绑上，或编目是旧的 | 用 `_ext.gettext`；新 msgid 要重启会话 |
+| **某个新词还是英文，别的正常** | gettext 编目在启动时缓存 | 重启会话，不是代码问题 |
+| 改了 `impl.js` 没变化 | 走的是旧模块 | 点「关于 → 热重载」，或 `gnome-extensions disable/enable pad-osk@local` |
+| 热重载报 `impl load failed` | `impl.js` 有语法错，或 import 失败 | 先 `node --check`；loader 会退回普通 import |
+| 换了音效文件听不到变化 | 音量档目录不对 | 确认 `sounds/v<档>/` 下有对应文件 |
+| 自定义音效选不上 | 超限 | 行尾会显示原因：格式/大小/时长 |
 
 ---
 
@@ -422,10 +560,11 @@ GNOME 自带 Looking Glass（`Alt+F2` → `lg`）：`Errors` 页看异常栈，`
 
 已知的 API 风险，按危险程度排：
 
-1. **`Main.panel.statusArea.quickSettings.addExternalIndicator()`** — 半公开。GNOME 没有把它写进稳定扩展 API，但 45–50 一直在用；如果哪天改了，快捷开关会失效（键盘本体不受影响）。
-2. **`Main.layoutManager.addTopChrome()`** — 公开，但行为有坑：GNOME 50 会拒绝 `affectsInputRegion` 参数，且被拒的参数仍会把 actor 加成半配置状态、直接搞坏会话。**调用时不要传任何参数。**
-3. **大量依赖 `St` 的 CSS 属性**（`border-radius`、`box-shadow`、`background-image` 等）。St 的 CSS 支持是 GNOME 自己实现的子集，新版本收紧过语法，升级大版本时要过一遍视觉。
-4. **`Clutter.VirtualInputDevice`** — 公开且稳定，是整个方案的地基，也是唯一不能失去的能力。
+1. **动态 `import()` 带查询串** — 热重载的地基。GJS 按完整 URI 缓存（在 50.1 上实测有效），但这属于"语言特性用在非常规位置"。老版本若拒绝文件 URI 带 `?v=`，loader 会退回普通 import：**热重载失效，键盘照常**。46–49 **尚未真机验证**。
+2. **`Main.panel.statusArea.quickSettings.addExternalIndicator()`** — 半公开。GNOME 没有把它写进稳定扩展 API，但 45–50 一直在用；如果哪天改了，快捷开关会失效（键盘本体不受影响）。
+3. **`Main.layoutManager.addTopChrome()`** — 公开，但行为有坑：GNOME 50 会拒绝 `affectsInputRegion` 参数，且被拒的参数仍会把 actor 加成半配置状态、直接搞坏会话。**调用时不要传任何参数。**
+4. **大量依赖 `St` 的 CSS 属性**（`border-radius`、`background-image` 等）。St 的 CSS 支持是 GNOME 自己实现的子集，新版本收紧过语法，升级大版本时要过一遍视觉。
+5. **`Clutter.VirtualInputDevice`** — 公开且稳定，是整个方案的地基，也是唯一不能失去的能力。
 
 版本策略：`shell-version` 写全 46–50，但每次 GNOME 大版本发布后要在新版本上真机过一遍，不要假设"没改就能用"。
 
@@ -440,20 +579,24 @@ sh packaging/build-deb.sh
 # → dist/pad-osk_<version>_all.deb
 ```
 
-- 版本号来自 `packaging/pad-osk/DEBIAN/control` 的 `Version:`，`extension.js` 里的 `metadata.json` 另有 `version`（扩展自己的整数版本，每次发布 +1），两处都要改。
+- **版本号两处必须一致**：`packaging/pad-osk/DEBIAN/control` 的 `Version:` 和 `metadata.json` 的 `version-name`。`build-deb.sh` 会比对，不一致直接构建失败。`metadata.json` 另有整数 `version`（扩展自己的版本号，每次发布 +1），GNOME 用它判断扩展是否更新。
+- 关于页显示的版本号从 `metadata.json` 的 `version-name` 读，不再在代码里写死。
 - 安装路径：扩展 `/usr/share/gnome-shell/extensions/pad-osk@local/`，命令 `/usr/bin/pad-osk`，桌面入口 `/usr/share/applications/pad-osk.desktop`。
 - `postinst` 负责启用扩展、提示注销；`postrm` 负责清理（保留用户配置）。
 - 权限：`DEBIAN` 目录 0755，`.js`/`.json` 644，可执行脚本 755，`icons/`、`sounds/` 递归 `a+rX`（否则 shell 打不开图标和音频）。
 - 翻译：`msgfmt --check` 逐个编译 `po/*.po`，任一失败即构建失败。
+- 源码树用 `cp "$ROOT"/scripts/pad-osk-ext/*.js` 整体拷贝，新增 `.js` 文件不需要改脚本。
 
 ### 11.2 发布清单
 
-1. 改 `control` 的 `Version` 和 `metadata.json` 的 `version`
-2. 更新 `README.md` 的功能/已知限制、`docs/tech.html` 的技术说明
-3. `sh packaging/build-deb.sh`，本地装一遍，确认能启用、能打字、设置项都在
-4. 写 release note（`docs/releases/<ver>.md`），附 `sha256`
-5. 推 Gitee（`origin`）和 GitHub（`github`），打 tag
-6. 上传站点资源（`docs/` 整目录）
+1. 改 `control` 的 `Version` 和 `metadata.json` 的 `version-name`（整数 `version` +1）
+2. 如果动了音效，跑 `python3 tools/gen-key-sounds.py`
+3. 跑 `python3 tools/check-i18n.py`，确认零缺失
+4. 更新 `README.md` 的功能/已知限制、`docs/tech.html` 的技术说明
+5. `sh packaging/build-deb.sh`，本地装一遍，确认能启用、能打字、设置项都在
+6. 写 release note（`docs/releases/<ver>.md`），附 `sha256`
+7. 推 Gitee（`origin`）和 GitHub（`github`），打 tag
+8. 上传站点资源（`docs/` 整目录）
 
 站点与仓库的同步脚本是 `scripts/sync-github.sh`，它只做 dry-run 校验，**不要用它的 `--push`**（会移动 `v1.0` 标签），确认后手动 `git push`。
 
@@ -475,16 +618,19 @@ sh packaging/build-deb.sh
 - 代码风格跟现有文件：4 空格、单引号、句尾分号、`const` 优先。
 - 注释写**为什么**，不写**是什么**。这个项目里几乎每个不直观的写法背后都有一个踩过的坑，坑不写下来就会被下一个人"优化"回去。
 - 不要在 `enable()` 里做重活（读大文件、同步网络、创建大量 actor 后立刻测量）。
-- 新增可配置项时，同时处理：默认值、`_loadConfig`、`_saveConfig`、设置卡片行、`_applyScale` 里的重绘、`po/zh_CN.po` 的新 msgid。
-- 新增音频/图片资源时，记得在 `build-deb.sh` 里补 `cp` 和权限设置——脚本不会自动带上新目录。
+- 新增可配置项时，同时处理：默认值、`_loadConfig`、`_saveConfig`、设置卡片行、`_applyScale` 里的重绘、`po/zh_CN.po` 的新 msgid、`tools/check-i18n.py` 跑一遍。
+- 新增音频/图片资源时，记得确认 `build-deb.sh` 会带上（`icons/`、`sounds/` 是整目录递归拷贝）。
+- 改 `extension.js`（loader）要额外小心：它自己不能热重载，改错一次就得重启会话。
 
 ### 12.3 提交前自测
 
-- [ ] `node --input-type=module --check` 通过
-- [ ] `metadata.json` 是合法 JSON
-- [ ] 注销重登后扩展能启用，日志无异常
+- [ ] `node --check` 两个文件都通过
+- [ ] `metadata.json` 是合法 JSON，`version-name` 与 `control` 一致
+- [ ] `python3 tools/check-i18n.py` 零缺失
+- [ ] 热重载一次，日志无异常
 - [ ] 字母、数字、shifted 符号各打几个
 - [ ] 长按 ⌫ 和方向键，连发不断
+- [ ] 空格/回车/退格的声音明显比字母沉；Shift/Ctrl 有声音
 - [ ] 点开设置卡片，每一项都能改且立即生效
 - [ ] 关掉再打开键盘（Quick Settings 和 `pad-osk off/on` 各一次）
 - [ ] 中文输入法能切出来
@@ -503,12 +649,15 @@ Co-Authored-By: DeepSeek V4.1 flash <noreply@deepseek.com>
 ## 13. 已知限制
 
 - **Wayland only**：X11 会话未测试。
-- **不能热重载**：每次改代码要注销重登。
 - **GDM 登录界面不加载扩展**，那里用的是系统自带屏幕键盘。
 - **中文依赖系统输入法**：没装 IBus/Fcitx5 就只能打英文。
 - **表情走剪贴板时**会覆盖用户剪贴板内容（`paste` 模式）。
-- **未在 GNOME 46–49 真机验证**：代码层面已按 46 的 API 对齐，但没有设备实测。
+- **未在 GNOME 46–49 真机验证**：代码层面已按 46 的 API 对齐，但没有设备实测；热重载依赖的查询串 import 同样没在老版本上验过（失败会退回普通加载）。
 - **快捷开关依赖半公开 API**：`addExternalIndicator` 若变更，开关会消失，键盘本体仍可用。
+- **自定义音效只有一个声音**：没有变体、没有大键/修饰键区分。
+- **自定义音效不受音量档控制**：四档是烘焙在内置包里的，用户文件按原音量播放。
+- **热重载不覆盖翻译**：新增 msgid 必须重启会话。
+- **音效资源占约 1.8 MB**：四档音量 × 五音色 × 三类 × 六 take。想减半可以缩到两档音量或每类 3 个 take。
 
 ---
 

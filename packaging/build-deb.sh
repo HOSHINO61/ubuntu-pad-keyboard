@@ -15,6 +15,17 @@ VER=$(sed -n 's/^Version: *//p' "$STAGE/DEBIAN/control" | head -1)
 ARCH=$(sed -n 's/^Architecture: *//p' "$STAGE/DEBIAN/control" | head -1)
 [ -n "$VER" ] || { echo "cannot read Version from control" >&2; exit 1; }
 [ -n "$ARCH" ] || { echo "cannot read Architecture from control" >&2; exit 1; }
+
+# One version, two files: the About page and GNOME show metadata.json, apt and
+# the store page show control.  Refuse to build when they disagree, rather than
+# shipping a package whose version number contradicts its own About page.
+META_VER=$(sed -n 's/.*"version-name": *"\([^"]*\)".*/\1/p' \
+    "$ROOT/scripts/pad-osk-ext/metadata.json" | head -1)
+if [ -n "$META_VER" ] && [ "$META_VER" != "$VER" ]; then
+    echo "error: control says $VER but metadata.json version-name says $META_VER" >&2
+    exit 1
+fi
+echo "=== version $VER (metadata agrees) ==="
 DEB="$DIST/${PKG}_${VER}_${ARCH}.deb"
 
 echo "=== staging $PKG $VER ==="
@@ -25,7 +36,7 @@ mkdir -p \
     "$STAGE/usr/share/applications" \
     "$DIST"
 
-cp "$ROOT/scripts/pad-osk-ext/extension.js" \
+cp "$ROOT"/scripts/pad-osk-ext/*.js \
    "$ROOT/scripts/pad-osk-ext/metadata.json" \
    "$STAGE/usr/share/gnome-shell/extensions/pad-osk@local/"
 

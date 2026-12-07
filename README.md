@@ -3,6 +3,8 @@
 **GNOME 50 Wayland** 下的触屏屏幕键盘，不绑定机型；实测环境是一加 Pad 2 Pro（OPD2413）和一台接实体机的 Dell P2418HT 触控显示器，其它机型请自测。
 PC 风格布局、大按键、**支持中文输入**、可在系统菜单/应用抽屉里按需开关。
 
+> English version: [README.en.md](README.en.md)
+
 - 实测环境（arm64）：一加 Pad 2 Pro（OPD2413），Ubuntu 26.04.1 LTS，GNOME Shell 50.1
 - 实测环境（amd64）：Dell P2418HT 触控显示器接实体机，GNOME Shell 50.1，触控输入正常
 - 实测应用：QQ（Electron）、Chrome、Firefox、终端 —— **均可正常输入，含中文**
@@ -12,6 +14,42 @@ PC 风格布局、大按键、**支持中文输入**、可在系统菜单/应用
 > 源码：**中国大陆用户建议访问 [Gitee 镜像](https://gitee.com/HOSHINO6/ubuntu-pad-keyboard)**，
 > 下载更快、连接更稳定；**海外用户建议使用 [GitHub](https://github.com/HOSHINO61/ubuntu-pad-keyboard)**。
 > 两个仓库内容对等，均可使用。
+
+---
+
+## 快速开始
+
+```bash
+sudo apt install ./dist/pad-osk_1.1.2_all.deb
+```
+
+装完**重启一次**（GNOME 只在 shell 启动时扫描扩展目录），然后二选一开键盘：
+
+- 右上角系统菜单 → **屏幕键盘** 开关
+- 应用抽屉 → **PAD-OSK** 图标
+
+只支持 **GNOME 50 + Wayland 会话**。从源码构建、卸载、从旧版升级、换行符注意事项见[安装](#安装)。
+
+---
+
+## 目录
+
+- [适用环境](#适用环境)
+- [为什么需要它](#为什么需要它)
+- [怎么做的](#怎么做的)
+- [功能](#功能)
+- [截图](#截图)
+- [界面语言](#界面语言)
+- [表情](#表情)
+- [触摸反馈](#触摸反馈)
+- [安装](#安装)
+- [目录结构](#目录结构)
+- [实现要点（踩过的坑）](#实现要点踩过的坑)
+- [已知限制](#已知限制)
+- [相关文档](#相关文档)
+- [赞助](#赞助)
+- [致谢](#致谢)
+- [许可](#许可)
 
 ---
 
@@ -106,6 +144,9 @@ GNOME Shell 进程
 | 粘滞修饰键 | `Ctrl` `Alt` `⊞` `Shift` `Caps`（点一次作用于下一个键） |
 | 长按连发 | 按住字母/数字/符号/`⌫`/方向键连续输入，松手即停 |
 | 上档符号 | `Shift` + 数字/符号键 |
+| 按键音 | `⚙` → `按键音`：关 / 清脆 / 圆润 / 沉稳 / 木质 / 电子 / 自定义 |
+| 按键音音量 | `⚙` → `按键音` → 100% / 75% / 50% / 25% |
+| 自定义音效 | `⚙` → `按键音` → `自定义`：wav 或 mp3，≤3 秒、≤5 MB |
 | 模态对话框自动让开 | 关机/重启/注销对话框出现时键盘自动隐藏，关闭后恢复 |
 
 布局：
@@ -285,10 +326,44 @@ background=/home/user/图片/星空.webp
 默认的 `小` 就是原来的样子，所以不选这一行什么都不会变。值存 `[layout] radius=`，
 范围 0–40，手改超出范围会被夹回边界。
 
+### 按键音
+
+平板没有振动马达，按键音就是唯一的触觉替代。`⚙` 面板 → `按键音` 分两行：
+
+**音色**（第一行，七选一）：
+
+| 名称 | 听感 |
+|---|---|
+| `关` | 静音 |
+| `清脆` | 高频、极短 |
+| `圆润` | 中频、稍长 |
+| `沉稳` | 更低更厚、更长 |
+| `木质` | 中低频"嗒"，带一点共振 |
+| `电子` | 干净的短音 |
+| `自定义` | 你自己的 wav / mp3 |
+
+同一个音色下，**大键**（空格、回车、退格、Tab）更沉更响，**修饰键**（Shift/Ctrl/Alt/⊞）
+更轻。修饰键以前完全没声音，现在有了。每个音色每类键有 6 个采样随机轮换且不连续重复，
+所以连打不会变成"哒哒哒"一个声音。
+
+**音量**（第二行）：`100%` / `75%` / `50%` / `25%`。四个档位是**四套独立的音频文件**——
+系统播放接口没有音量参数，只能这样做，所以包会大一些（约 1.8 MB）。
+
+**自定义**：选 `自定义` 会直接弹出系统文件选择器。
+
+- 支持 `.wav` 和 `.mp3`，**不超过 5 MB、不超过 3 秒**
+- 选中后会复制到 `~/.config/pad-osk/sounds/`，原文件移走也不影响
+- 不合格会在行尾显示原因 5 秒（格式 / 大小 / 时长）
+- 一个文件管所有键：没有变体，也没有大键/修饰键的区分
+- **音量档对它无效**（四档是烘焙在内置音色里的），所以选中自定义时音量行会自动隐藏
+
 ### 恢复默认
 
 `⚙` 面板最后一行是 `恢复默认`，点一下把**尺寸回中档、配色回深灰、透明回 100%、
 圆角回复默认、背景关掉、位置回屏幕底部居中**。
+
+平板上误触很容易，所以它**要按两下**：第一次只把按钮变成 `确认恢复`（橙色描边）并在旁边
+出现 `取消`，5 秒内不动就自动撤销；再点一次才真的恢复。
 
 背景只是关掉，`[layout] background=` 里记的那张图还在——下次点它就回来了。真要删图，
 走 `背景` → `管理…` 里的 `✕`。
@@ -308,7 +383,7 @@ background=/home/user/图片/星空.webp
 
 ![「关于」二级页：版本号 1.1 / 恢复默认设置 / 项目网站 · 版本发布 · 作者酷安](https://osk.mybailu.cn/assets/img/v1.1-about.webp)
 
-> 图里的版本号还写着 1.1（那是 1.1 的实拍）；1.1.1 起关于页显示 `1.1.1`，
+> 图里的版本号还写着 1.1（那是 1.1 的实拍）；当前版本关于页显示 `1.1.2`，
 > 站点图片会在下次换图时一起更新。
 
 「中」档（默认）——Quick Settings 里能看到「屏幕键盘」开关，WiFi 名称已打码：
@@ -377,7 +452,7 @@ emoji_mode=keysym    ; 默认 paste
 ## 安装
 
 ```bash
-sudo apt install ./dist/pad-osk_1.1.1_all.deb
+sudo apt install ./dist/pad-osk_1.1.2_all.deb
 ```
 
 装完建议**重启**（不建议只注销：部分设备的 gdm 登录界面偶发黑屏 + 触屏失效）。
@@ -407,7 +482,7 @@ sudo apt remove pad-osk
 
 ```bash
 sh packaging/build-deb.sh
-# → dist/pad-osk_1.1.1_all.deb
+# → dist/pad-osk_1.1.2_all.deb
 ```
 
 版本号与架构都取自 `packaging/pad-osk/DEBIAN/control`，
@@ -434,9 +509,12 @@ git ls-files --eol scripts/ packaging/pad-osk/DEBIAN/
 ## 目录结构
 
 ```
-README.md                    本文件
+README.md                    本文件（中文）
+README.en.md                 英文版
+DEVELOPMENT.zh-CN.md         开发文档（中文）
+DEVELOPMENT.md               开发文档（英文）
 LICENSE                      MIT
-.gitattributes               强制 LF 换行（见下文「换行符」）
+.gitattributes               强制 LF 换行（见上文「换行符」）
 dist/                        构建产物 (.deb)
 packaging/
   build-deb.sh               打包脚本
@@ -444,11 +522,16 @@ packaging/
   pad-osk/DEBIAN/   control / postinst / postrm
 scripts/
   pad-osk-ext/             扩展源码
-    extension.js
-    metadata.json
+    extension.js           入口（loader）
+    impl.js                全部逻辑
+    metadata.json          uuid / 版本 / shell-version
+    sounds/v100|v75|v50|v25/  按键音
   pad-osk-toggle.sh 应用图标调用的开关脚本
   pad-osk.desktop   应用抽屉入口
   sync-github.sh             把 master 重放为 GitHub 身份并强推（见下文）
+tools/
+  gen-key-sounds.py          重新生成 sounds/ 下的全部 wav
+  check-i18n.py              检查代码里的 T() 是否都有对应 msgid
 ```
 
 站点（`osk.mybailu.cn/`）、截图与完整方案 md 不在本仓库里：它们由网站自己维护，
@@ -503,9 +586,10 @@ scripts/
 
 - 支持 GNOME 46–50（`metadata.json` 已标 46–50；代码按 mutter 46 的 API 对齐，
   真机实测 GNOME 50.x）
-- 扩展代码在 shell 启动时加载，**改动后必须重启整机**；
-  GNOME 50 的 `ReloadExtension` 未实现、`Eval` 已禁用，没有热重载办法
-  （部分机型注销会卡在 GDM 黑屏，只能重启）
+- 扩展代码在 shell 启动时加载，**改动后需要重启**——但有一个例外：`impl.js` 里的改动
+  可以在「关于 → 热重载」里约一秒生效（或 `gnome-extensions disable/enable`）。
+  `extension.js`、`metadata.json` 和**新增的翻译文案**仍然要重开会话（GNOME 50 没有
+  `ReloadExtension`、`Eval` 已禁用；部分机型注销会卡在 GDM 黑屏，所以重启最稳）
 - **GDM 登录界面不加载本扩展**（greeter 是独立用户，看不到用户扩展）；
   登录时用 GDM 自带的那把——右上角辅助功能菜单 → **屏幕键盘**，输密码够用
 - 长按连发先等 0.6 秒才出第一个字：轻点是**松手才出字**，按住后手指划出键面
@@ -522,6 +606,7 @@ scripts/
 
 - [开发文档（中文）](DEVELOPMENT.zh-CN.md) —— 架构、关键实现、配置格式、调试与发布
 - [Development notes (English)](DEVELOPMENT.md) —— the same document in English
+- [English README](README.en.md) —— 本页的英文版
 - [开发文档 · 站点版](https://osk.mybailu.cn/dev.html) —— 排版后的阅读版，中英可切
 - [技术方案页](https://osk.mybailu.cn/tech.html) —— 完整方案与踩坑记录（随站点维护，不在本仓库）
 - [`packaging/README.md`](packaging/README.md) —— 打包说明

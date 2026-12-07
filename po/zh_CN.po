@@ -82,6 +82,12 @@ msgstr "完成"
 msgid "Reset to defaults"
 msgstr "恢复默认设置"
 
+msgid "Confirm reset"
+msgstr "确认恢复"
+
+msgid "Hot reload"
+msgstr "热重载"
+
 msgid "Version"
 msgstr "版本号"
 
@@ -192,16 +198,49 @@ msgid "Key sound"
 msgstr "按键音"
 
 msgid "Key sound hint"
-msgstr "按键时的打字声，平板没有振动也能找到手感"
+msgstr "调整按键时的音效与音量"
 
 msgid "Off"
 msgstr "关"
 
-msgid "Blue"
-msgstr "青轴"
+msgid "Crisp"
+msgstr "清脆"
 
-msgid "Brown"
-msgstr "茶轴"
+msgid "Round"
+msgstr "圆润"
 
-msgid "Red"
-msgstr "红轴"
+msgid "Deep"
+msgstr "沉稳"
+
+msgid "Wood"
+msgstr "木质"
+
+msgid "Beep"
+msgstr "电子"
+
+msgid "Choose key sound"
+msgstr "选择按键音效"
+
+msgid "Audio"
+msgstr "音频"
+
+msgid "Change…"
+msgstr "更改…"
+
+msgid "Clear"
+msgstr "清除"
+
+msgid "No sound file chosen"
+msgstr "未选择音效文件"
+
+msgid "Only wav or mp3"
+msgstr "只支持 wav 或 mp3"
+
+msgid "Larger than 5 MB"
+msgstr "超过 5 MB"
+
+msgid "Longer than 3 seconds"
+msgstr "超过 3 秒"
+
+msgid "Cannot read the file"
+msgstr "无法读取文件"
