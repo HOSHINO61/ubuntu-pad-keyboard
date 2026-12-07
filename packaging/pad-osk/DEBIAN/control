@@ -1,5 +1,5 @@
 Package: pad-osk
-Version: 1.1.1
+Version: 1.1.2
 Architecture: all
 Maintainer: erhai <user@opd2413.local>
 Section: utils
@@ -35,3 +35,7 @@ Description: On-screen keyboard with palettes, sizes and transparency
  ~/.config/pad-osk/position.kf. The panel can be dragged, collapsed to a thin
  bar, closed, and hidden from Quick Settings or the application grid. It steps
  aside when the shutdown/session dialog appears.
+ .
+ A key-click sound can be switched on from the settings card -- off, blue,
+ brown or red switch -- played through the shell's own sound player, because a
+ tablet has no vibration motor to give that feedback.

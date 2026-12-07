@@ -36,6 +36,12 @@ if [ -d "$ROOT/scripts/pad-osk-ext/icons" ]; then
        "$STAGE/usr/share/gnome-shell/extensions/pad-osk@local/"
 fi
 
+# Key-click sounds: the keyboard plays these through the shell's sound player.
+if [ -d "$ROOT/scripts/pad-osk-ext/sounds" ]; then
+    cp -r "$ROOT/scripts/pad-osk-ext/sounds" \
+       "$STAGE/usr/share/gnome-shell/extensions/pad-osk@local/"
+fi
+
 cp "$ROOT/scripts/pad-osk-toggle.sh" \
    "$STAGE/usr/bin/pad-osk"
 
@@ -76,6 +82,10 @@ find "$STAGE/usr/share/gnome-shell/extensions/pad-osk@local/locale" \
 # directory that is not world-readable would make the shell icon lookup fail.
 if [ -d "$STAGE/usr/share/gnome-shell/extensions/pad-osk@local/icons" ]; then
     chmod -R a+rX "$STAGE/usr/share/gnome-shell/extensions/pad-osk@local/icons"
+fi
+# Same for the click sounds: the shell must be able to open the .wav files.
+if [ -d "$STAGE/usr/share/gnome-shell/extensions/pad-osk@local/sounds" ]; then
+    chmod -R a+rX "$STAGE/usr/share/gnome-shell/extensions/pad-osk@local/sounds"
 fi
 
 echo "=== tree ==="

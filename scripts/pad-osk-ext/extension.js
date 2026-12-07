@@ -46,6 +46,13 @@ const EXTENSION_DIR = GLib.path_get_dirname(
     GLib.filename_from_uri(import.meta.url)[0]);
 const COOLAPK_LOGO = GLib.build_filenamev([EXTENSION_DIR, 'icons', 'coolapk.png']);
 
+// Key-click sounds shipped in sounds/.  A tablet has no vibration motor, so
+// the click is the only feedback a key can give.  'off' is silence.
+const SOUND_DIR = GLib.build_filenamev([EXTENSION_DIR, 'sounds']);
+const SOUND_NAMES = ['off', 'blue', 'brown', 'red'];
+const DEFAULT_SOUND = 'blue';
+const CLICK_MIN_GAP_US = 45000;   // ≈22 clicks/s; past that they merge into noise
+
 // ---- translations ----------------------------------------------------
 // Every user-visible string below is written in English as the msgid and looked
 // up at render time through T().
@@ -92,6 +99,13 @@ const XK = {
 
 const POS_FILE = 'pad-osk/position.kf';
 
+// The shell ships its own on-screen keyboard.  Two keyboards on one screen
+// fight over the same touch: the shell's one takes the sequence, our key gets
+// TOUCH_CANCEL and a held key stops repeating.  Keep the shell's off while
+// this extension is enabled, and put it back exactly as it was on disable.
+const A11Y_SCHEMA = 'org.gnome.desktop.a11y.applications';
+const A11Y_OSK_KEY = 'screen-keyboard-enabled';
+
 // 关于页显示的版本号。写在一处，免得两处 label 走散；打包时 packaging/
 // DEBIAN/control 的 Version 由这里手动对齐。
 const APP_VERSION = '1.1.1';
@@ -99,6 +113,7 @@ const APP_VERSION = '1.1.1';
 // Hold-to-repeat: every character key repeats while held, plus the keys people
 // actually hold down.  Sticky modifiers, shift, symbol and the IME key never
 // repeat -- repeating those would arm a modifier or a chord by accident.
+// Esc/Tab/Enter are deliberately left out: holding them must not spray keys.
 const REPEATABLE = new Set([XK.BackSpace, XK.Left, XK.Up, XK.Right, XK.Down]);
 const REPEAT_DELAY_MS = 620;      // ignore a normal tap
 const REPEAT_INTERVAL_MS = 125;   // ~8/s while getting going
@@ -569,6 +584,21 @@ const paintSettingIcon = (area, kind) => {
         cr.lineTo(half * 0.78, half * 0.5);
         cr.stroke();
         break;
+    case 'sound': {                           // speaker with two waves
+        cr.moveTo(-half * 0.85, -half * 0.26);
+        cr.lineTo(-half * 0.45, -half * 0.26);
+        cr.lineTo(-half * 0.08, -half * 0.72);
+        cr.lineTo(-half * 0.08, half * 0.72);
+        cr.lineTo(-half * 0.45, half * 0.26);
+        cr.lineTo(-half * 0.85, half * 0.26);
+        cr.closePath();
+        cr.fill();
+        cr.arc(-half * 0.08, 0, half * 0.46, -Math.PI * 0.3, Math.PI * 0.3);
+        cr.stroke();
+        cr.arc(-half * 0.08, 0, half * 0.82, -Math.PI * 0.26, Math.PI * 0.26);
+        cr.stroke();
+        break;
+    }
     case 'info':                              // circled i
         cr.arc(0, 0, half, 0, Math.PI * 2);
         cr.stroke();
@@ -2338,6 +2368,23 @@ export default class ErhaiOSK extends Extension {
             this._vdev = seat.create_virtual_device(
                 Clutter.InputDeviceType.KEYBOARD_DEVICE);
 
+            // Turn the shell's own on-screen keyboard off: it is invisible to
+            // us but still takes touches that land in the same screen area,
+            // which is what cut long presses short.  Remembered so disable()
+            // can restore the user's own setting.
+            this._a11yOsk = null;
+            try {
+                const a11y = new Gio.Settings({schema_id: A11Y_SCHEMA});
+                const was = a11y.get_boolean(A11Y_OSK_KEY);
+                this._a11yOsk = {settings: a11y, was};
+                if (was) {
+                    a11y.set_boolean(A11Y_OSK_KEY, false);
+                    log('pad-osk: shell on-screen keyboard disabled');
+                }
+            } catch (e) {
+                log(`pad-osk: could not disable the shell keyboard: ${e}`);
+            }
+
             // one-shot / latching key state
             this._shift = false;
             this._caps = false;
@@ -2383,6 +2430,17 @@ export default class ErhaiOSK extends Extension {
             // rows are built, so the very first allocation is already correct
             // (no visible jump at startup).
             const cfg = this._loadConfig();
+            // Key-click sound.  Files live next to the extension, so the deb
+            // carries them; a missing one just means silence, never an error.
+            this._soundName = cfg && SOUND_NAMES.includes(cfg.sound)
+                ? cfg.sound : DEFAULT_SOUND;
+            this._soundOn = this._soundName !== 'off';
+            this._soundFile = this._soundOn
+                ? Gio.File.new_for_path(GLib.build_filenamev(
+                    [SOUND_DIR, `${this._soundName}.wav`]))
+                : null;
+            this._lastClickUs = 0;
+            this._soundBtns = {};
             this._steps = this._readScales(cfg);
             this._sizeName = cfg && this._steps.some(s => s.name === cfg.size)
                 ? cfg.size : DEFAULT_SIZE;
@@ -2672,6 +2730,17 @@ export default class ErhaiOSK extends Extension {
         }
         this._pickerHidden = false;
         this._repeatCancel();
+        this._soundOn = false;
+        this._soundFile = null;
+        this._soundBtns = {};
+        // Put the shell's on-screen keyboard back the way the user had it.
+        try {
+            if (this._a11yOsk?.was)
+                this._a11yOsk.settings.set_boolean(A11Y_OSK_KEY, true);
+        } catch (e) {
+            log(`pad-osk: could not restore the shell keyboard: ${e}`);
+        }
+        this._a11yOsk = null;
         this._vdev = null;
         log('pad-osk: v15 disabled');
     }
@@ -3077,6 +3146,34 @@ export default class ErhaiOSK extends Extension {
         }
         radiusDetails.add_child(radiusRow);
 
+        // ---- 按键音 -------------------------------------------------
+        // Off / 青轴 / 茶轴 / 红轴, same segmented look as the size row.
+        const soundDetails = this._newSection(lookGroup, 'sound',
+            T('Key sound'), T('Key sound hint'), 'sound');
+        const soundRow = new St.BoxLayout({reactive: false});
+        const SOUND_LABELS = {
+            off: T('Off'),
+            blue: T('Blue'),
+            brown: T('Brown'),
+            red: T('Red'),
+        };
+        for (const name of SOUND_NAMES) {
+            const btn = new St.Button({
+                child: new St.Label({
+                    text: SOUND_LABELS[name] ?? name,
+                    y_align: Clutter.ActorAlign.CENTER,
+                }),
+                style: sizeBtnStyle(name === this._soundName, this._scale),
+                reactive: true,
+                can_focus: false,
+                track_hover: true,
+            });
+            btn.connect('clicked', () => this._setSound(name));
+            soundRow.add_child(btn);
+            this._soundBtns[name] = btn;
+        }
+        soundDetails.add_child(soundRow);
+
         // ---- 背景 ---------------------------------------------------
         const backgroundGroup = this._newGroup();
         const backgroundDetails = this._newSection(backgroundGroup,
@@ -3167,7 +3264,7 @@ export default class ErhaiOSK extends Extension {
         // profile comes last: it is the credit line of this block.
         const linkGroup = this._newGroup(this._aboutPage);
         this._linkRow(linkGroup, T('Project site'),
-            T('Project site hint'), 'website', 'https://mybailu.cn/osk/');
+            T('Project site hint'), 'website', 'https://osk.mybailu.cn/');
         this._linkRow(linkGroup, T('Release notes'),
             T('Release notes hint'), 'update',
             'https://github.com/HOSHINO61/ubuntu-pad-keyboard/releases');
@@ -4456,7 +4553,7 @@ export default class ErhaiOSK extends Extension {
         const keysym = Clutter.unicode_to_keysym(code);
         if (!keysym)
             return;
-        const t = Clutter.get_current_event_time();
+        const t = Clutter.get_current_event_time() * 1000; // ms -> the µs notify_* wants
         this._vdev.notify_keyval(t, keysym, Clutter.KeyState.PRESSED);
         this._vdev.notify_keyval(t, keysym, Clutter.KeyState.RELEASED);
         this._clearStickyMods();
@@ -4476,7 +4573,7 @@ export default class ErhaiOSK extends Extension {
             return;
         }
 
-        const t = Clutter.get_current_event_time();
+        const t = Clutter.get_current_event_time() * 1000; // ms -> the µs notify_* wants
         const v = Clutter.unicode_to_keysym('v'.codePointAt(0));
         this._vdev.notify_keyval(t, XK.Control_L, Clutter.KeyState.PRESSED);
         this._vdev.notify_keyval(t, v, Clutter.KeyState.PRESSED);
@@ -5307,6 +5404,7 @@ export default class ErhaiOSK extends Extension {
         } else if (def.keysym !== undefined) {
             if (REPEATABLE.has(def.keysym)) {
                 // Erase and the arrows: held keys repeat, like a real keyboard.
+                // Esc/Tab/Enter must stay single-shot.
                 this._attachRepeat(btn, () => this._emit(def.keysym, false));
             } else {
                 btn.connect('clicked', () => this._emit(def.keysym, false));
@@ -5322,50 +5420,88 @@ export default class ErhaiOSK extends Extension {
     // after the finger is gone.
     _attachRepeat(btn, fire) {
         btn.connect('button-press-event', () => {
-            this._repeatStart(fire);
+            this._repeatStart(fire, btn);
             return Clutter.EVENT_PROPAGATE;
         });
-        btn.connect('button-release-event', () => {
-            this._repeatEnd();
+        btn.connect('button-release-event', (_actor, event) => {
+            this._repeatEnd(event);
             return Clutter.EVENT_PROPAGATE;
         });
         btn.connect('touch-event', (_actor, event) => {
             const type = event.type();
             if (type === Clutter.EventType.TOUCH_BEGIN)
-                this._repeatStart(fire);
+                this._repeatStart(fire, btn);
             else if (type === Clutter.EventType.TOUCH_END
                      || type === Clutter.EventType.TOUCH_CANCEL)
-                this._repeatEnd();
+                this._repeatEnd(event);
             return Clutter.EVENT_PROPAGATE;
         });
         // St.Button drives touch through an internal click gesture, and once
-        // that gesture owns the sequence the actor stops seeing the release --
-        // 'clicked' is the release signal we actually get, so the key itself
-        // goes out on press and a tap's only remaining job is to stop the timer.
-        btn.connect('clicked', () => this._repeatEnd());
+        // that gesture owns the sequence the actor stops seeing the release.
+        // 'clicked' means "pressed and released on the key", so it is a safe
+        // place to send a tap whose coordinates we could not read.
+        btn.connect('clicked', () => this._repeatEnd(null));
     }
 
-    _repeatStart(fire) {
+    // 按住先不发：等 REPEAT_DELAY_MS 才出第一个字，之后进入连发。
+    // 延迟内松手、且手指还在键上，才算一次点击并补发一个；手指划出键面
+    // 整次作废。旧版是「按下即发」，划开也收不回来，这是要修的那个毛病。
+    _repeatStart(fire, btn) {
         // A touch press arrives as both a touch-event and an emulated
         // button-press; the second must not restart and re-send the key.
         if (this._repeatFire)
             return;
         this._repeatFire = fire;
+        this._repeatBtn = btn ?? null;
         this._repeatCount = 0;
-        this._repeatEmit();
+        this._repeatEmitted = false;
         this._backstopRelease();
         this._repeatDelayId = GLib.timeout_add(
             GLib.PRIORITY_DEFAULT, REPEAT_DELAY_MS, () => {
                 this._repeatDelayId = 0;
+                if (!this._repeatFire)
+                    return GLib.SOURCE_REMOVE;
+                this._repeatEmitted = true;
                 this._repeatTick();
                 return GLib.SOURCE_REMOVE;
             });
     }
 
-    _repeatEnd() {
+    _repeatEnd(event = null) {
         if (!this._repeatFire)
             return;
+        // 延迟没到就是一次短按；只有松手点还落在键上才补发，划出去的不发。
+        if (!this._repeatEmitted && this._releaseInside(this._repeatBtn, event))
+            this._repeatEmit();
         this._repeatCancel();
+    }
+
+    // 松手 / 移动的点是否还落在键上。没有坐标时看当前指针；拿不准就当作
+    // 点击，宁可多出一个字，也不要吞掉用户的短按。
+    _releaseInside(btn, event) {
+        if (!btn)
+            return true;
+        let px = NaN;
+        let py = NaN;
+        try {
+            // 和 _coords() 一套取值逻辑：有的 event 给 [x, y]，有的给
+            // [something, x, y]，还有的拿不到坐标要去问 stage 指针。
+            if (event)
+                [px, py] = this._coords(event);
+            else
+                [px, py] = global.get_pointer();
+        } catch (e) {
+            return true;
+        }
+        if (!Number.isFinite(px) || !Number.isFinite(py))
+            return true;
+        try {
+            const [bx, by] = btn.get_transformed_position();
+            const [bw, bh] = btn.get_size();
+            return px >= bx && px <= bx + bw && py >= by && py <= by + bh;
+        } catch (e) {
+            return true;
+        }
     }
 
     _repeatEmit() {
@@ -5400,14 +5536,23 @@ export default class ErhaiOSK extends Extension {
                 const type = event.type();
                 if (type === Clutter.EventType.BUTTON_RELEASE
                     || type === Clutter.EventType.TOUCH_END
-                    || type === Clutter.EventType.TOUCH_CANCEL)
-                    this._repeatEnd();
+                    || type === Clutter.EventType.TOUCH_CANCEL) {
+                    this._repeatEnd(event);
+                } else if (this._repeatFire
+                           && (type === Clutter.EventType.MOUSE_MOTION
+                               || type === Clutter.EventType.TOUCH_UPDATE)
+                           && !this._releaseInside(this._repeatBtn, event)) {
+                    // 手指划出键面：这一次按键作废，连发也停——不用等松手。
+                    this._repeatCancel();
+                }
                 return Clutter.EVENT_PROPAGATE;
             });
     }
 
     _repeatCancel() {
         this._repeatFire = null;
+        this._repeatBtn = null;
+        this._repeatEmitted = false;
         this._repeatCount = 0;
         for (const id of [this._repeatDelayId, this._repeatTimerId]) {
             if (id)
@@ -5427,7 +5572,7 @@ export default class ErhaiOSK extends Extension {
     _toggleIme() {
         if (!this._vdev)
             return;
-        const t = Clutter.get_current_event_time();
+        const t = Clutter.get_current_event_time() * 1000; // ms -> the µs notify_* wants
         this._vdev.notify_keyval(t, XK.Super_L, Clutter.KeyState.PRESSED);
         this._vdev.notify_keyval(t, XK.space, Clutter.KeyState.PRESSED);
         this._vdev.notify_keyval(t, XK.space, Clutter.KeyState.RELEASED);
@@ -5867,6 +6012,12 @@ export default class ErhaiOSK extends Extension {
         this._posX = nx;
         this._posY = ny;
         this._box.set_translation(nx, ny, 0);
+        // 记住「这块面板放在哪块屏的哪个位置、多大」——换屏/转屏后要据此
+        // 把面板按比例搬到新屏上（见 _reanchorToMonitor）。
+        this._geo = {
+            monX: mon.x, monY: mon.y, monW: mon.width, monH: mon.height,
+            x: nx, y: ny, w, h,
+        };
         // 卡片和键盘是两个独立的东西：键盘被拖走时卡片原地不动，只在
         // 会被拖出屏幕时收拢回工作区。
         if (this._settingsOpen)
@@ -5907,6 +6058,10 @@ export default class ErhaiOSK extends Extension {
     _onMonitorsChanged() {
         if (!this._box)
             return;
+        // 先留一份旧屏的几何与位置：_refitForMonitor() 重算完尺寸后要按
+        // 这个比例把面板放到新屏上，否则竖屏转宽屏会留在原来的 x 上，看着
+        // 就是「偏左」。
+        this._geoBefore = this._geo ? {...this._geo} : null;
         // Clamp into the new geometry right away, so the panel is never left
         // half off-screen while the re-fit waits for the new layout to settle.
         this._applyPosition(this._posX, this._posY);
@@ -5954,10 +6109,29 @@ export default class ErhaiOSK extends Extension {
         // grip bar is not a keyboard).  The seed above still applies, and the
         // reset memory means the fit runs correctly once the rows come back.
         this._reflow(oldHeight);
+        // 尺寸变了，位置也得跟着搬：按「中心在旧屏里的比例」落到新屏。
+        // 默认的底部居中仍然是居中，用户拖到右边的也还在右边。
+        this._reanchorToMonitor(this._geoBefore);
+        this._geoBefore = null;
         // The card was fitted against the old work area; refit it here or it
         // keeps the previous screen's ceiling and scrolls for no reason.
         if (this._settingsOpen)
             this._scheduleSettingsLayout(true);
+    }
+
+    // 换屏 / 转屏后按比例重新落位。越界仍然交给 _applyPosition() 夹紧。
+    _reanchorToMonitor(prev) {
+        const mon = Main.layoutManager.primaryMonitor;
+        if (!mon || !this._box || !prev || !prev.monW || !prev.monH)
+            return;
+        const [w, h] = this._box.get_size();
+        if (w <= 0 || h <= 0)
+            return;
+        const cx = (prev.x + prev.w / 2 - prev.monX) / prev.monW;
+        const cy = (prev.y + prev.h / 2 - prev.monY) / prev.monH;
+        this._applyPosition(
+            mon.x + cx * mon.width - w / 2,
+            mon.y + cy * mon.height - h / 2);
     }
 
     // ---- dragging ----------------------------------------------------
@@ -6305,6 +6479,7 @@ export default class ErhaiOSK extends Extension {
                 background: str('background'),
                 backgroundEnabled: num('background_enabled'),
                 emoji_mode: str('emoji_mode'),
+                sound: str('sound'),
                 custom,
                 scale_small: num('scale_small'),
                 scale_medium: num('scale_medium'),
@@ -6333,6 +6508,7 @@ export default class ErhaiOSK extends Extension {
             kf.set_string('layout', 'opacity', String(this._opacity ?? DEFAULT_OPACITY));
             kf.set_string('layout', 'radius', String(this._radius ?? DEFAULT_RADIUS));
             kf.set_string('layout', 'emoji_mode', this._emojiMode || 'paste');
+            kf.set_string('layout', 'sound', this._soundName || DEFAULT_SOUND);
             if (this._background) {
                 kf.set_string('layout', 'background', this._background);
                 kf.set_string('layout', 'background_enabled',
@@ -6375,6 +6551,41 @@ export default class ErhaiOSK extends Extension {
         }
     }
 
+    // ---- key click sound ---------------------------------------------
+    // Played through the shell's own sound player: no extra process, no
+    // focus change, and it mixes with whatever else is playing.
+    _playClick() {
+        if (!this._soundOn || !this._soundFile)
+            return;
+        const now = GLib.get_monotonic_time();
+        if (now - this._lastClickUs < CLICK_MIN_GAP_US)
+            return;
+        this._lastClickUs = now;
+        try {
+            global.display.get_sound_player().play_from_file(
+                this._soundFile, 'pad-osk key', null);
+        } catch (e) {
+            // Feedback must never make a key fail.
+        }
+    }
+
+    _setSound(name) {
+        this._soundName = SOUND_NAMES.includes(name) ? name : 'off';
+        this._soundOn = this._soundName !== 'off';
+        this._soundFile = this._soundOn
+            ? Gio.File.new_for_path(GLib.build_filenamev(
+                [SOUND_DIR, `${this._soundName}.wav`]))
+            : null;
+        this._lastClickUs = 0;
+        for (const n of SOUND_NAMES) {
+            const btn = this._soundBtns?.[n];
+            if (btn)
+                btn.set_style(sizeBtnStyle(n === this._soundName, this._scale));
+        }
+        this._saveConfig();
+        this._playClick();
+    }
+
     // ---- key injection -----------------------------------------------
     // Emits one key with the currently armed sticky modifiers, then clears them.
     _emit(keysym, withShift) {
@@ -6392,7 +6603,7 @@ export default class ErhaiOSK extends Extension {
             armed.push(XK.Shift_L);
 
         const hadState = armed.length > 0;
-        const t = Clutter.get_current_event_time();
+        const t = Clutter.get_current_event_time() * 1000; // ms -> the µs notify_* wants
 
         for (const m of armed)
             this._vdev.notify_keyval(t, m, Clutter.KeyState.PRESSED);
@@ -6405,6 +6616,8 @@ export default class ErhaiOSK extends Extension {
         this._shift = false;
         if (hadState)
             this._updateVisuals();
+
+        this._playClick();
     }
 
     _emitChar(def) {

@@ -187,3 +187,21 @@ msgstr "作者酷安"
 
 msgid "Author hint"
 msgstr "访问作者主页"
+
+msgid "Key sound"
+msgstr "按键音"
+
+msgid "Key sound hint"
+msgstr "按键时的打字声，平板没有振动也能找到手感"
+
+msgid "Off"
+msgstr "关"
+
+msgid "Blue"
+msgstr "青轴"
+
+msgid "Brown"
+msgstr "茶轴"
+
+msgid "Red"
+msgstr "红轴"
