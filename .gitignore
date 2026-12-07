@@ -27,3 +27,6 @@ desktop.ini
 # 网站源码与站点说明不进仓库：/docs/ 与 /WEBSITE.md 单独维护、单独发布
 /docs/
 /WEBSITE.md
+
+# msgfmt 的产物：build-deb.sh 每次重新编译（本机生成的只给免打包试装用）
+/scripts/pad-osk-ext/locale/

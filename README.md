@@ -501,8 +501,8 @@ scripts/
 
 ## 已知限制
 
-- 只支持 GNOME 45+（用了 ESM 扩展 API 与 `Clutter.VirtualInputDevice`），
-  实测 GNOME 50.1
+- 支持 GNOME 46–50（`metadata.json` 已标 46–50；代码按 mutter 46 的 API 对齐，
+  真机实测 GNOME 50.x）
 - 扩展代码在 shell 启动时加载，**改动后必须重启整机**；
   GNOME 50 的 `ReloadExtension` 未实现、`Eval` 已禁用，没有热重载办法
   （部分机型注销会卡在 GDM 黑屏，只能重启）
@@ -520,6 +520,9 @@ scripts/
 
 ## 相关文档
 
+- [开发文档（中文）](DEVELOPMENT.zh-CN.md) —— 架构、关键实现、配置格式、调试与发布
+- [Development notes (English)](DEVELOPMENT.md) —— the same document in English
+- [开发文档 · 站点版](https://osk.mybailu.cn/dev.html) —— 排版后的阅读版，中英可切
 - [技术方案页](https://osk.mybailu.cn/tech.html) —— 完整方案与踩坑记录（随站点维护，不在本仓库）
 - [`packaging/README.md`](packaging/README.md) —— 打包说明
 
