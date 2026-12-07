@@ -290,6 +290,8 @@ The default `Small` is exactly the previous look, so leaving this row alone chan
 
 ### Key sound
 
+![Key sound settings: seven characters and four volume steps](screenshots/v1.1.2-sound.webp)
+
 A tablet has no vibration motor, so the click is the only tactile substitute. `⚙` → `Key sound` has two rows.
 
 **Character** (first row, pick one of seven):
@@ -318,6 +320,8 @@ Within one character, **big keys** (space, enter, backspace, tab) are heavier an
 
 ### Reset to defaults
 
+![About page: version 1.1.2 / hot reload / confirm reset (orange outline) / cancel](screenshots/v1.1.2-about.webp)
+
 The last row of the `⚙` panel is `Reset to defaults`: **size back to medium, palette to graphite, transparency to 100%, radius to the default, backdrop off, position back to bottom centre**.
 
 A mis-tap on a tablet is easy, so it **takes two taps**: the first turns the button into `Confirm reset` (orange outline) with a `Cancel` beside it, and it backs out by itself after five seconds; a second tap really resets.
@@ -333,13 +337,6 @@ Your own colours in `[custom]` are likewise never deleted: they are your data, n
 1.1 moved the settings out of the keyboard: tapping `⚙` on the grip bar pops a separate card — groups, separators, coloured icons, the current value on the right plus a `›` (this shot uses a custom palette, blue on cream):
 
 ![PAD-OSK 1.1 settings card](screenshots/v1.1-settings.webp)
-
-The version number, reset and three external links live on the «About» sub-page:
-
-![About sub-page: version 1.1 / reset to defaults / project site · releases · author on Coolapk](screenshots/v1.1-about.webp)
-
-> The version in the screenshot still reads 1.1 (it was taken on 1.1); the current version
-> shows `1.1.2` on the About page. The site images will be refreshed with the next update.
 
 The «Medium» step (default) — the «Screen Keyboard» switch is visible in Quick Settings; the Wi-Fi name is masked:
 
