@@ -637,8 +637,15 @@ sh packaging/build-deb.sh
 
 ### 12.4 commit 信息
 
-中英均可，说清"改了什么 + 为什么"。**不要**加 AI 协助类 trailer（`Assisted-by:`、
-`Co-Authored-By: <模型>` 之类）：提交是维护者的，这类 trailer 只会给每条日志和发布页添噪。
+中英均可，说清"改了什么 + 为什么"。本项目使用以下 trailer：
+
+```
+Assisted-by: LLM
+Co-Authored-By: DeepSeek V4.1 flash <noreply@deepseek.com>
+```
+
+**但不要把它们写进 release 正文。** 提交日志是开发记录，发布页是给用户看的，
+那里只写改了什么、要注意什么。
 
 ---
 
