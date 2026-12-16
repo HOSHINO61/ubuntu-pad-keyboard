@@ -1,6 +1,6 @@
 # PAD-OSK
 
-**A touch keyboard for GNOME 50 Wayland** that is not tied to one device. We measured it on a OnePlus Pad 2 Pro (OPD2413) and on a Dell P2418HT touch monitor attached to a desktop; other devices are untested.
+**A touch keyboard for GNOME 46–50 Wayland** that is not tied to one device. Real-hardware testing so far is on GNOME 50 (a OnePlus Pad 2 Pro / OPD2413 and a Dell P2418HT touch monitor attached to a desktop); 46–49 have not been tested release by release, and other devices are untested.
 
 PC-style layout, large keys, **Chinese input works**, and you can show or hide it from the system menu or the application grid.
 
@@ -25,7 +25,7 @@ Then **reboot once** (GNOME only scans the extension directory at shell start), 
 - Top-right system menu → **Screen Keyboard** switch
 - Application grid → **PAD-OSK** icon
 
-**GNOME 50 in a Wayland session only.** Building from source, uninstalling, upgrading from an older version and the line-ending caveat are under [Install](#install).
+**GNOME 46–50 in a Wayland session** — only 50 has been tested on real hardware. Building from source, uninstalling, upgrading from an older version and the line-ending caveat are under [Install](#install).
 
 ---
 
@@ -52,13 +52,13 @@ Then **reboot once** (GNOME only scans the extension directory at shell start), 
 
 ## Runs on
 
-Anything that can run **GNOME 50 Wayland** — this is an ordinary GNOME Shell extension, not bound to a device. The measured setups are a OnePlus Pad 2 Pro and a Dell P2418HT touch monitor on a desktop; **other devices are untested**:
+Anything that can run **GNOME 46–50 Wayland** — this is an ordinary GNOME Shell extension, not bound to a device. The measured setups (both on GNOME 50) are a OnePlus Pad 2 Pro and a Dell P2418HT touch monitor on a desktop; **other devices are untested**:
 
 | Item | Requirement |
 |---|---|
 | Device | Any touch device (measured: OnePlus Pad 2 Pro / OPD2413 / SM8750P, arm64; Dell P2418HT touch monitor on a desktop, amd64) |
-| System | The measured setup is Ubuntu 26.04.1 installed with yzddmr6's [Ubuntu for OnePlus Pad 2 Pro](https://github.com/yzddmr6/onepluspad-2pro-mainline); any distribution with GNOME 50 works too |
-| Desktop | **GNOME 50 in a Wayland session** (hard requirement) |
+| System | The measured setup is Ubuntu 26.04.1 (GNOME 50) installed with yzddmr6's [Ubuntu for OnePlus Pad 2 Pro](https://github.com/yzddmr6/onepluspad-2pro-mainline); any distribution with GNOME 46–50 works too |
+| Desktop | **GNOME 46–50 in a Wayland session** (hard requirement; 46–49 are untested) |
 
 This repository covers touch input only. For installing the system, partitioning and drivers, file an issue on the matching project.
 
@@ -308,7 +308,7 @@ A tablet has no vibration motor, so the click is the only tactile substitute. `�
 
 Within one character, **big keys** (space, enter, backspace, tab) are heavier and louder, and **modifiers** (Shift/Ctrl/Alt/⊞) are lighter. Modifiers used to make no sound at all; now they do. Each character has six takes per key class, picked at random and never repeated back to back, so fast typing does not collapse into one "clack clack clack".
 
-**Volume** (second row): `100%` / `75%` / `50%` / `25%`. The four steps are **four separate sets of audio files** — the system playback interface has no volume argument, so this is the only way, and it makes the package larger (about 1.8 MB).
+**Volume** (second row): `100%` / `75%` / `50%` / `25%`. The four steps are **four separate sets of audio files** — the system playback interface has no volume argument, so this is the only way, and it makes the package larger (about 1.5 MB).
 
 **Custom**: picking `Custom` opens the system file chooser straight away.
 

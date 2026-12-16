@@ -1,6 +1,6 @@
 # PAD-OSK
 
-**GNOME 50 Wayland** 下的触屏屏幕键盘，不绑定机型；实测环境是一加 Pad 2 Pro（OPD2413）和一台接实体机的 Dell P2418HT 触控显示器，其它机型请自测。
+**GNOME 46–50 Wayland** 下的触屏屏幕键盘，不绑定机型；真机实测在 GNOME 50 上（一加 Pad 2 Pro / OPD2413 和一台接实体机的 Dell P2418HT 触控显示器），46–49 未逐版本实测，其它机型请自测。
 PC 风格布局、大按键、**支持中文输入**、可在系统菜单/应用抽屉里按需开关。
 
 > English version: [README.en.md](README.en.md)
@@ -28,7 +28,7 @@ sudo apt install ./dist/pad-osk_1.1.2_all.deb
 - 右上角系统菜单 → **屏幕键盘** 开关
 - 应用抽屉 → **PAD-OSK** 图标
 
-只支持 **GNOME 50 + Wayland 会话**。从源码构建、卸载、从旧版升级、换行符注意事项见[安装](#安装)。
+支持 **GNOME 46–50 + Wayland 会话**（真机实测只有 50）。从源码构建、卸载、从旧版升级、换行符注意事项见[安装](#安装)。
 
 ---
 
@@ -55,14 +55,14 @@ sudo apt install ./dist/pad-osk_1.1.2_all.deb
 
 ## 适用环境
 
-只要能跑 **GNOME 50 Wayland**，平板和笔记本都能用——这是个普通的 GNOME Shell 扩展，
-不绑定机型。下面的实测环境是一加平板 2 Pro 和一台接实体机的 Dell P2418HT 触控显示器，**其它机型请自测**：
+只要能跑 **GNOME 46–50 Wayland**，平板和笔记本都能用——这是个普通的 GNOME Shell 扩展，
+不绑定机型。下面的实测环境是 GNOME 50 上的一加平板 2 Pro 和一台接实体机的 Dell P2418HT 触控显示器，**其它机型请自测**：
 
 | 项目 | 要求 |
 |---|---|
 | 设备 | 任何触屏设备（实测：一加平板 2 Pro / OPD2413 / SM8750P，arm64；Dell P2418HT 触控显示器接实体机，amd64） |
-| 系统 | 实测环境是 Ubuntu 26.04.1，由 yzddmr6 的 [Ubuntu for OnePlus Pad 2 Pro](https://github.com/yzddmr6/onepluspad-2pro-mainline) 提供；别的发行版只要 GNOME 50 也能用 |
-| 桌面 | **GNOME 50、Wayland 会话**（这是硬要求） |
+| 系统 | 实测环境是 Ubuntu 26.04.1（GNOME 50），由 yzddmr6 的 [Ubuntu for OnePlus Pad 2 Pro](https://github.com/yzddmr6/onepluspad-2pro-mainline) 提供；别的发行版只要 GNOME 46–50 也能用 |
+| 桌面 | **GNOME 46–50、Wayland 会话**（硬要求；46–49 未逐版本实测） |
 
 本仓库只负责触屏输入；装系统、分区、驱动的问题请到对应项目的 issue 反馈。
 
@@ -349,7 +349,7 @@ background=/home/user/图片/星空.webp
 所以连打不会变成"哒哒哒"一个声音。
 
 **音量**（第二行）：`100%` / `75%` / `50%` / `25%`。四个档位是**四套独立的音频文件**——
-系统播放接口没有音量参数，只能这样做，所以包会大一些（约 1.8 MB）。
+系统播放接口没有音量参数，只能这样做，所以包会大一些（约 1.5 MB）。
 
 **自定义**：选 `自定义` 会直接弹出系统文件选择器。
 
