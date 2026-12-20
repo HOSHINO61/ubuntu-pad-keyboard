@@ -511,7 +511,7 @@ README.en.md                 英文版
 DEVELOPMENT.zh-CN.md         开发文档（中文）
 DEVELOPMENT.md               开发文档（英文）
 screenshots/                 本文件用到的截图
-LICENSE                      MIT
+LICENSE                      MITNC-1.0
 .gitattributes               强制 LF 换行（见上文「换行符」）
 dist/                        构建产物 (.deb)
 packaging/
@@ -611,7 +611,7 @@ tools/
 
 ## 赞助
 
-这个扩展是业余时间写的，MIT 免费，所有功能都在仓库里，没有「赞助版」，也不靠它盈利。如果它确实帮你省了几个小时，可以扫码请我喝杯咖啡——完全自愿，不影响功能、更新和回复。
+这个扩展是业余时间写的，除 Anthropic 及其关联方外按 MITNC-1.0 免费开源，所有功能都在仓库里，没有「赞助版」，也不靠它盈利。如果它确实帮你省了几个小时，可以扫码请我喝杯咖啡——完全自愿，不影响功能、更新和回复。
 
 <p align="center">
   <img src="screenshots/sponsor-wechat.png" alt="微信赞赏码" width="300">
@@ -626,4 +626,4 @@ tools/
 
 ## 许可
 
-[MIT](LICENSE)
+[MITNC-1.0](LICENSE)（MIT + NO CLAUDE）：对所有人开放 MIT 式的使用、修改、分发和商用权利；唯独 Anthropic, PBC 及其关联方、代表其行事的人员、Claude 系列产品与训练/评测管线被排除在外，不授予任何权利。

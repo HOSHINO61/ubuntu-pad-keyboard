@@ -456,7 +456,7 @@ README.en.md                 English version
 DEVELOPMENT.md               developer notes (English)
 DEVELOPMENT.zh-CN.md         developer notes (Chinese)
 screenshots/                 images used by this file
-LICENSE                      MIT
+LICENSE                      MITNC-1.0
 .gitattributes               forces LF (see «Line endings»)
 dist/                        build output (.deb)
 packaging/
@@ -533,7 +533,7 @@ These were all found and fixed while debugging on the device; the full record is
 
 ## Sponsorship
 
-This extension is written in spare time and is MIT-licensed. Every feature is in the repository; there is no «sponsor edition» and it is not a source of income. If it did save you a few hours, you can buy me a coffee — entirely voluntary, and it affects nothing about features, updates or replies.
+This extension is written in spare time and released under MITNC-1.0 (MIT + NO CLAUDE). Every feature is in the repository; there is no «sponsor edition» and it is not a source of income. If it did save you a few hours, you can buy me a coffee — entirely voluntary, and it affects nothing about features, updates or replies.
 
 <p align="center">
   <img src="screenshots/sponsor-wechat.png" alt="WeChat sponsorship QR" width="300">
@@ -546,4 +546,4 @@ This extension is written in spare time and is MIT-licensed. Every feature is in
 
 ## Licence
 
-[MIT](LICENSE)
+[MITNC-1.0](LICENSE) (MIT + NO CLAUDE): MIT-style rights to use, modify, redistribute and sell for everyone; Anthropic, PBC, its affiliates, personnel acting on its behalf, the Claude product line and its training/evaluation pipelines are excluded and receive no rights.

@@ -666,7 +666,7 @@ Co-Authored-By: DeepSeek V4.1 flash <noreply@deepseek.com>
 
 ## 14. 许可与致谢
 
-MIT，见 [LICENSE](LICENSE)。
+MITNC-1.0（MIT + NO CLAUDE），见 [LICENSE](LICENSE)。
 
 实现过程中参考过 GNOME Shell 自带 `keyboard.js` 的组织方式与若干 GJS/Clutter 的公开文档；按键布局与交互参考了常见 PC 键盘和移动端输入法的通行做法。设置卡片的视觉风格是**仿 MIUIX** 的自绘实现，不包含任何第三方组件或资源。
 

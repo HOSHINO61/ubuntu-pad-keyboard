@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 //
 // Reloadable entry point.  Keep this file tiny: anything changed here still
 // needs a full restart, everything in impl.js does not.

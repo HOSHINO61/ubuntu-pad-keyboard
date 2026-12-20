@@ -666,7 +666,7 @@ and what to do about it.
 
 ## 14. Licence and credits
 
-MIT, see [LICENSE](LICENSE).
+MITNC-1.0 (MIT + NO CLAUDE), see [LICENSE](LICENSE).
 
 The implementation was informed by the structure of GNOME Shell's own `keyboard.js` and by public GJS/Clutter documentation; the layout and interaction follow ordinary PC keyboards and mobile input methods. The settings card's visual style is a **MIUIX-inspired self-drawn implementation** and contains no third-party components or assets.
 

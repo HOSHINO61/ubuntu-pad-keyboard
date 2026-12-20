@@ -23,7 +23,7 @@
 | shell-version | `["46","47","48","49","50"]` |
 | 会话 | Wayland（X11 未测试） |
 | 架构 | `Architecture: all`，arm64 / amd64 同一份包 |
-| 许可 | MIT |
+| 许可 | MITNC-1.0（MIT + NO CLAUDE） |
 | 代码规模 | `extension.js` 单文件，约 6600 行，147 个方法 |
 
 ### 1.2 技术事实（写文档时最容易编错的地方）
